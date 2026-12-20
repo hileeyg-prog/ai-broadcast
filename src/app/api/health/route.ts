@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 300;
 
 // 연결 점검용. 비밀 값은 돌려주지 않고 '있음/없음'과 오류 요약만 보인다. 요금이 드는 호출은 하지 않는다.
 export async function GET(req: Request) {
