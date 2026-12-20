@@ -41,6 +41,6 @@ npm run dev
 
 ## 배포 상태
 - 앱 주소: https://ai-broadcast-nine.vercel.app (Vercel, main 브랜치에 올리면 자동 배포)
-- 필요한 환경 변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, APP_PASSCODE, APP_SECRET, ANTHROPIC_API_KEY
+- 필요한 환경 변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, APP_PASSCODE, APP_SECRET, ANTHROPIC_API_KEY, GEMINI_API_KEY(유튜브 분석)
 - 연결 점검: /api/health (비밀 값은 보이지 않고 있음·없음과 오류 요약만 표시)
 - 이미지·영상 렌더와 받아쓰기는 Vercel에서 돌지 않으므로 별도 작업 서버가 필요합니다.
