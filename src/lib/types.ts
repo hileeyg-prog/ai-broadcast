@@ -38,6 +38,8 @@ export interface Job {
   chosen?: number;
   outputs?: Outputs;
   checks?: { ok: boolean; note: string }[];
+  // 외부 AI 분석(예: 제미나이 유튜브 분석). 같은 링크를 다시 분석하지 않게 저장한다.
+  analyses?: { url: string; by: string; text: string; at: number }[];
   costWon: number;
 }
 

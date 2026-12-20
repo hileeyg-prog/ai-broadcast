@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 export const maxDuration = 300;
 import { saveJob, listJobs } from "@/lib/jobStore";
 import { proposeDirections, dioConnected } from "@/lib/dio";
+import { enrichMaterial } from "@/lib/enrich";
 import type { Job } from "@/lib/types";
 
 export async function GET() { return NextResponse.json({ jobs: await listJobs(), dio: dioConnected() }); }
@@ -13,11 +14,11 @@ export async function POST(req: Request) {
     memo: (body.memo || "").slice(0, 20000), links: (body.links || []).slice(0, 10),
     messages: [], costWon: 0,
   };
-  const material = [job.memo, ...job.links.map((l) => "링크: " + l), ...(body.notes || [])].join("\n");
   try {
+    const material = await enrichMaterial(job, body.notes || []);
     const r = await proposeDirections(material);
     job.directions = r.directions;
-    job.messages.push({ from: "디오", text: `자료를 읽었습니다.\n${r.summary}\n\n방향 세 가지를 골라 보세요.`, at: Date.now() });
+    job.messages.push({ from: "디오", text: `${job.analyses?.length ? "제미나이가 영상을 직접 보고 정리한 내용까지 함께 읽었습니다.\n" : ""}자료를 읽었습니다.\n${r.summary}\n\n방향 세 가지를 골라 보세요.`, at: Date.now() });
     job.status = "제작 중";
   } catch (e) {
     console.error("proposeDirections", e);

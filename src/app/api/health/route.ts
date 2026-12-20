@@ -13,6 +13,7 @@ export async function GET() {
     APP_PASSCODE: !!process.env.APP_PASSCODE,
     APP_SECRET: !!process.env.APP_SECRET,
     ANTHROPIC_API_KEY: !!process.env.ANTHROPIC_API_KEY,
+    GEMINI_API_KEY: !!process.env.GEMINI_API_KEY,
   };
   // 키 모양만 확인(앞 글자 종류와 길이). 키 자체는 보이지 않는다.
   const shape = (v?: string) => (v ? { start: v.slice(0, 10).replace(/[A-Za-z0-9]{4}$/, "****"), len: v.length, spaces: v !== v.trim() } : null);
@@ -28,5 +29,12 @@ export async function GET() {
     try { await new Anthropic().models.list({ limit: 1 }); claude = "정상"; }
     catch (e) { claude = "오류: " + String((e as Error).message).slice(0, 160); }
   }
-  return NextResponse.json({ env, keys, supabase, claude, model: process.env.DIO_MODEL || "claude-sonnet-5-5" });
+  let gemini = "키 없음";
+  if (process.env.GEMINI_API_KEY) {
+    // 무료 호출: 모델 정보만 조회한다.
+    const m = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}`, { headers: { "x-goog-api-key": process.env.GEMINI_API_KEY } });
+    gemini = r.ok ? "정상 (" + m + ")" : "오류: " + r.status + " " + (await r.text()).slice(0, 160);
+  }
+  return NextResponse.json({ env, keys, gemini, supabase, claude, model: process.env.DIO_MODEL || "claude-sonnet-5-5" });
 }
