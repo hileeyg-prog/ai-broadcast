@@ -37,7 +37,9 @@ export async function makeOutputs(material: string, d: Direction, extra: string)
 형식: {"instagram":{"cards":["카드1 문구",...8장],"caption":"..."},
 "tiktok":{"scenes":["장면1 자막",...4개],"script":"40초 대본","post":"게시글"},
 "youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란","outline":["대본 개요",...]},
-"kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"}}`, 8000);
+"kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"},
+"summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."}}
+인스타 카드 문구는 첫 줄이 큰 제목, 다음 줄부터 본문이다.`, 8000);
 }
 
 // 검증: 금지 표현과 필수 고지를 기계적으로 확인한다.
@@ -47,6 +49,7 @@ export function checkOutputs(o: Outputs) {
   const checks = banned.filter((b) => all.includes(b)).map((b) => ({ ok: false, note: `금지 표현: "${b}"` }));
   checks.push({ ok: all.includes("투자 권유 아님"), note: "'교육 목적 · 투자 권유 아님' 표기" });
   checks.push({ ok: !all.includes("[확인 필요]"), note: "확인 안 된 수치 없음" });
+  checks.push({ ok: !!o.summary && o.summary.stats?.length === 3, note: "카톡 정리 이미지 내용(숫자 3개)" });
   checks.push({ ok: o.instagram.cards.length >= 6 && o.tiktok.scenes.length >= 4, note: "카드 6장 이상, 틱톡 4장면" });
   return checks;
 }

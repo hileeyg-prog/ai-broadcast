@@ -14,9 +14,17 @@ export type JobStatus =
 export interface Direction { reader: string; claim: string; title: string; }
 export interface Outputs {
   instagram: { cards: string[]; caption: string };
-  tiktok: { scenes: string[]; script: string; post: string };
+  tiktok: { scenes: string[]; script: string; post: string; voice?: VoiceSrc[] };
   youtube: { titles: string[]; description: string; outline: string[] };
   kakao: { post: string; sourceLink?: string };
+  summary: Summary;   // 카톡 정리 이미지 1장
+}
+export interface Summary {
+  kicker: string; tone: "주의" | "기본";
+  title: string; lead: string;
+  stats: { value: string; label: string }[];   // 3개
+  remember: string[];                            // 3개
+  closing: string; source: string;
 }
 export interface Job {
   id: string;
@@ -31,3 +39,6 @@ export interface Job {
   checks?: { ok: boolean; note: string }[];
   costWon: number;
 }
+
+// 장면별 목소리: 작가 육성(녹음에서 잘라 씀) 또는 AI 음성(작가 목소리 복제). AI가 하나라도 있으면 "AI 음성 포함" 표기.
+export type VoiceSrc = "육성" | "AI" | "없음";

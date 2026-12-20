@@ -12,6 +12,7 @@ export default function Result() {
   if (loading) return <p>불러오는 중…</p>;
   if (!job?.outputs) return <><h1>결과 확인하기</h1><p className="sub">아직 만들어진 결과물이 없습니다.</p><Link className="btn primary" href="/talk">디오와 대화하기</Link></>;
   const o = job.outputs;
+  const A = `/api/jobs/${job.id}/asset`;
   const copy = async (t: string) => { await navigator.clipboard.writeText(t); setNote("복사했습니다"); setTimeout(() => setNote(""), 1500); };
   const kakaoText = o.kakao.post + (o.kakao.sourceLink && !o.kakao.post.includes(o.kakao.sourceLink) ? `\n\n▶ 원 영상: ${o.kakao.sourceLink}` : "");
 
@@ -23,6 +24,7 @@ export default function Result() {
   async function shareKit() {
     const files: File[] = [];
     for (const [url, name, type] of [[`/api/jobs/${job!.id}/asset/summary.png`, "정리이미지.png", "image/png"], [`/api/jobs/${job!.id}/asset/short.mp4`, "40초영상.mp4", "video/mp4"]]) {
+      setNote("이미지와 영상을 준비하는 중…");
       const r = await fetch(url).catch(() => null);
       if (r?.ok) files.push(new File([await r.blob()], name, { type }));
     }
@@ -44,11 +46,26 @@ export default function Result() {
       <div className="tabs" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</div>
 
       {tab === "인스타" && <>
-        {o.instagram.cards.map((c, i) => <div className="card" key={i}><span className="note">카드 {i + 1}</span><pre className="copy">{c}</pre></div>)}
+        <div className="strip">{o.instagram.cards.map((_, i) => <img key={i} loading="lazy" src={`${A}/card-${i + 1}.png`} alt={`인스타 카드 ${i + 1}`} />)}</div>
+        <a className="note" href={`${A}/card-1.png`} download>카드는 길게 눌러 저장하세요</a>
         <Block title="캡션" text={o.instagram.caption} onCopy={copy} />
       </>}
       {tab === "틱톡" && <>
-        {o.tiktok.scenes.map((s, i) => <div className="card" key={i}><span className="note">장면 {i + 1}</span><pre className="copy">{s}</pre></div>)}
+        <div className="card"><span className="note">장면별 목소리 (AI가 섞이면 “AI 음성 포함” 자동 표기)</span>
+          {o.tiktok.scenes.map((sc, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 8 }}>
+              <span style={{ flex: 1 }}>{i + 1}. {sc.split("\n")[0]}</span>
+              <select aria-label={`장면 ${i + 1} 목소리`} value={o.tiktok.voice?.[i] ?? "육성"} style={{ minHeight: 44, font: "inherit" }}
+                onChange={async (e) => {
+                  const voice = [0, 1, 2, 3].map((k) => (k === i ? e.target.value : o.tiktok.voice?.[k] ?? "육성"));
+                  const r = await fetch(`/api/jobs/${job.id}/voice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voice }) });
+                  if (r.ok) setJob(await r.json());
+                }}>
+                <option>육성</option><option>AI</option><option>없음</option>
+              </select>
+            </div>))}
+        </div>
+        <video className="vid" controls playsInline preload="none" poster={`${A}/scene-1.png`} src={`${A}/short.mp4`} />
         <Block title="대본" text={o.tiktok.script} onCopy={copy} />
         <Block title="게시글" text={o.tiktok.post} onCopy={copy} />
       </>}
@@ -58,6 +75,7 @@ export default function Result() {
         <Block title="대본 개요" text={o.youtube.outline.map((t) => "-. " + t).join("\n")} onCopy={copy} />
       </>}
       {tab === "카톡" && <>
+        <img className="one" loading="lazy" src={`${A}/summary.png`} alt="카톡 정리 이미지" />
         <Block title="카톡 공유글" text={kakaoText} onCopy={copy} />
         <button className="btn gold" disabled={job.status !== "승인 완료"} onClick={shareKit}>카톡 공유 세트 보내기 (공유글 + 이미지 + MP4)</button>
         {job.status !== "승인 완료" && <p className="note">승인한 뒤에 보낼 수 있습니다.</p>}

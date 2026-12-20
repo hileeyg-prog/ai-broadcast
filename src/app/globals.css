@@ -34,3 +34,7 @@ pre.copy{white-space:pre-wrap;font:inherit;margin:0}
 @media (min-width:900px){main{max-width:760px}}
 .grid3 .btn{flex-direction:column;gap:0;min-height:68px;font-size:16px;line-height:1.25}
 .grid3 .btn i{font-style:normal;font-size:22px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:8px}
+.strip img{width:78%;flex:0 0 78%;scroll-snap-align:start;border-radius:12px;border:1px solid var(--line);aspect-ratio:1080/1350;background:#eee}
+img.one{width:100%;border-radius:12px;border:1px solid var(--line);aspect-ratio:1080/1350;background:#eee;margin-bottom:12px}
+video.vid{width:60%;display:block;margin:0 auto 12px;border-radius:12px;aspect-ratio:9/16;background:#000}
