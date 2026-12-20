@@ -41,6 +41,10 @@ export interface Job {
   // 외부 AI 분석(예: 제미나이 유튜브 분석). 같은 링크를 다시 분석하지 않게 저장한다.
   analyses?: { url: string; by: string; text: string; at: number }[];
   costWon: number;
+  // 디오가 뒤에서 작업 중이면 무엇을 하는지와 시작 시각. 끝나면 지운다.
+  analysisErrors?: string[];
+  working?: string;
+  workStarted?: number;
 }
 
 // 장면별 목소리: 작가 육성(녹음에서 잘라 씀) 또는 AI 음성(작가 목소리 복제). AI가 하나라도 있으면 "AI 음성 포함" 표기.

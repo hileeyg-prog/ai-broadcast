@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useJob } from "@/lib/useJob";
 
 export default function Talk() {
-  const { job, setJob, loading } = useJob();
+  const { job, setJob, loading, working } = useJob();
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
   if (loading) return <p>불러오는 중…</p>;
   if (!job) return <Empty />;
+  const busy = sending || working;
 
   async function send(body: { text?: string; chosen?: number }) {
-    setBusy(true); setErr("");
+    setSending(true); setErr("");
     // 보낸 말은 바로 화면에 보이게 한다.
     if (body.text) setJob({ ...job!, messages: [...job!.messages, { from: "작가", text: body.text, at: Date.now() }] });
     setText("");
@@ -24,7 +25,7 @@ export default function Talk() {
       if (!r.ok || !j.id) setErr(`디오에게 전하지 못했습니다 (${r.status}). ${j.error ?? (r.status === 504 ? "시간이 너무 오래 걸렸습니다." : t.slice(0, 100))}`);
       else setJob(j as typeof job);
     } catch { setErr("디오에게 전하지 못했습니다. 인터넷 연결을 확인해 주세요."); }
-    setBusy(false);
+    setSending(false);
   }
   return (
     <>
@@ -52,7 +53,7 @@ export default function Talk() {
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="고칠 점을 말해 주세요" />
         <button className="btn primary" style={{ width: 90 }} disabled={busy || !text.trim()} onClick={() => send({ text })}>보내기</button>
       </div>
-      {busy && <p className="note">디오가 생각하는 중입니다. 방향은 웹 검색까지 30초~1분, 채널별 문안은 1~2분쯤 걸려요.</p>}
+      {busy && <p className="note working">⏳ 디오가 {job.working ?? "작업"}입니다. 끝나면 이 화면에 저절로 나타나요. 그동안 결과 확인·방송국 화면을 보셔도 됩니다.</p>}
       {err && <p className="note" style={{ color: "#C0392B" }}>{err}</p>}
       {!!job.directions?.length && job.chosen == null && !busy && <p className="note">방향을 고르기 전에 의견을 보내면, 디오가 의견을 반영해 방향 3안을 다시 냅니다.</p>}
       {job.outputs && <Link className="btn gold" href="/result">결과 확인하기 →</Link>}
