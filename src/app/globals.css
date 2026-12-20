@@ -26,6 +26,7 @@ input[type=url],input[type=text]{width:100%;min-height:52px;border:1px solid var
 .bubble.me{background:var(--navy);color:#fff;margin-left:auto}
 .opt{border:2px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:#fff;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
 .opt.on{border-color:var(--blue)}
+.facts{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}.facts li{margin:4px 0}.facts .src{color:var(--muted,#6b7280);font-size:12.5px}.facts a{color:var(--blue)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
 .tabs button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;color:var(--mute);white-space:nowrap;padding:0 10px}
 .tabs button.on{background:var(--navy);color:#fff}

@@ -37,6 +37,13 @@ export default function Talk() {
           {job.directions.map((d, i) => (
             <button key={i} className={"opt" + (job.chosen === i ? " on" : "")} disabled={busy} onClick={() => send({ chosen: i })}>
               <b>{i + 1}. {d.title}</b><br /><span className="note">독자: {d.reader} · {d.claim}</span>
+              {!!d.facts?.length && (
+                <ul className="facts">
+                  {d.facts.map((f, k) => (
+                    <li key={k}>{f.text} <span className="src">— {f.source}{f.date ? ", " + f.date : ""}{f.url && /^https:\/\//.test(f.url) ? <> · <a href={f.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>원문</a></> : null}</span></li>
+                  ))}
+                </ul>
+              )}
             </button>
           ))}
         </div>
@@ -45,7 +52,7 @@ export default function Talk() {
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="고칠 점을 말해 주세요" />
         <button className="btn primary" style={{ width: 90 }} disabled={busy || !text.trim()} onClick={() => send({ text })}>보내기</button>
       </div>
-      {busy && <p className="note">디오가 생각하는 중입니다. 방향은 20초, 채널별 문안은 1~2분쯤 걸려요.</p>}
+      {busy && <p className="note">디오가 생각하는 중입니다. 방향은 웹 검색까지 30초~1분, 채널별 문안은 1~2분쯤 걸려요.</p>}
       {err && <p className="note" style={{ color: "#C0392B" }}>{err}</p>}
       {!!job.directions?.length && job.chosen == null && !busy && <p className="note">방향을 고르기 전에 의견을 보내면, 디오가 의견을 반영해 방향 3안을 다시 냅니다.</p>}
       {job.outputs && <Link className="btn gold" href="/result">결과 확인하기 →</Link>}

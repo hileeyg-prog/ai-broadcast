@@ -30,25 +30,51 @@ async function logCost(usage: { input_tokens: number; output_tokens: number }, j
   await insert("costs", { service: "Claude " + MODEL, won, jobId: jobId ?? "" });
   return won;
 }
-export async function askText(prompt: string, maxTokens = 4000, jobId?: string): Promise<string> {
+export async function askText(prompt: string, maxTokens = 4000, jobId?: string, search = 0): Promise<string> {
   const c = client();
   if (!c) throw new Error("NO_KEY");
-  const r = await c.messages.create({ model: MODEL, max_tokens: maxTokens, system: await system(), messages: [{ role: "user", content: prompt }] });
-  await logCost(r.usage, jobId);
-  return r.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  // search > 0이면 Anthropic 서버의 웹 검색 도구를 켠다(검색 1회 약 1.5센트).
+  // 링크가 있으면 웹 페이지 읽기 도구도 켠다(대화에 나온 주소만 읽을 수 있다).
+  const tools = search > 0 ? [
+    { type: "web_search_20260318", name: "web_search", max_uses: search },
+    ...(/https?:\/\//.test(prompt) ? [{ type: "web_fetch_20260318", name: "web_fetch", max_uses: 3 }] : []),
+  ] : undefined;
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: prompt }];
+  const sys = await system();
+  let text = "";
+  for (let turn = 0; turn < 4; turn++) {
+    const r = await c.messages.create({ model: MODEL, max_tokens: maxTokens, system: sys, messages,
+      ...(tools ? { tools: tools as unknown as Anthropic.ToolUnion[] } : {}) });
+    await logCost(r.usage, jobId);
+    const searches = (r.usage as { server_tool_use?: { web_search_requests?: number } }).server_tool_use?.web_search_requests ?? 0;
+    if (searches) await insert("costs", { service: "웹 검색", won: Math.ceil(searches * 15), jobId: jobId ?? "" });
+    text += r.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    if (r.stop_reason === "refusal") throw new Error("디오가 이 요청을 처리하지 않았습니다(안전 정책).");
+    if (r.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: r.content }); // 검색이 길어지면 이어서 진행
+  }
+  return text;
 }
-async function askJSON<T>(prompt: string, maxTokens = 4000): Promise<T> {
-  const text = await askText(prompt + "\n\nJSON만 출력하라. 설명 문장이나 코드 울타리 없이.", maxTokens);
+async function askJSON<T>(prompt: string, maxTokens = 4000, search = 0): Promise<T> {
+  const text = await askText(prompt + "\n\n마지막 답은 JSON 하나만 출력하라. 설명 문장이나 코드 울타리 없이.", maxTokens, undefined, search);
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
 
 export async function proposeDirections(material: string, feedback = ""): Promise<{ summary: string; directions: Direction[] }> {
-  return askJSON(`작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}자료 요지를 2문장으로 요약하고, 방향 3안을 제시하라.
-형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"제목"}]}`);
+  return askJSON(`작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}먼저 자료에 링크가 있으면 web_fetch로 그 페이지를 읽어 제목·채널·날짜·설명을 확인하고(유튜브는 제목과 설명란), 웹 검색으로 같은 주제의 최신 보도와 공식 자료를 확인하라.
+링크를 끝내 읽지 못해도 '가안'이라고 쓰지 말고, 검색으로 확인한 시사 사실로 방향을 확정하라. 못 읽은 부분만 요약에 한 줄로 밝힌다.
+그다음 자료 요지를 2문장으로 요약하고, 방향 3안을 제시하라.
+각 방향에는 그 주장을 뒷받침하는 팩트 2~3개를 붙인다. 팩트는 숫자·기관 발표·직접 인용 중 하나이며, 반드시 검색으로 확인한 것만 쓰고 출처(기관·매체명), 날짜, 주소를 단다.
+검색으로 확인하지 못한 내용은 팩트에 넣지 않는다. 숫자를 지어내지 않는다.
+제목은 반드시 후킹한다: 22자 이내, 첫 3글자에 시선을 잡는다. 세 안은 서로 다른 기법을 쓴다 — ①구체적 숫자 ②뜻밖의 반전·대비 ③독자에게 직접 묻는 질문. 팩트의 숫자나 인용을 제목에 끌어온다.
+밋밋한 교훈형("~해야 한다", "~를 보자")과 추상어만 있는 제목은 금지. 다만 과장·공포 조장·가격 전망·매수 유도는 쓰지 않는다(FOMO 금지).
+claim은 한 줄로 날카롭게, 독자는 구체적으로 쓴다.
+형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"제목","facts":[{"text":"팩트 한 문장(숫자·인용 포함)","source":"기관 또는 매체","date":"YYYY-MM-DD","url":"https://..."}]}]}`, 6000, 6);
 }
 
 export async function makeOutputs(material: string, d: Direction, extra: string): Promise<Outputs> {
-  return askJSON<Outputs>(`자료:\n${material}\n\n선택한 방향: 독자=${d.reader} / 주장=${d.claim} / 제목=${d.title}\n작가 추가 요청: ${extra || "없음"}
+  return askJSON<Outputs>(`자료:\n${material}\n\n선택한 방향: 독자=${d.reader} / 주장=${d.claim} / 제목=${d.title}
+확인된 팩트(이것만 숫자·인용의 근거로 쓰고, 출처를 함께 밝힌다):\n${(d.facts ?? []).map((f) => `- ${f.text} (${f.source}${f.date ? ", " + f.date : ""}${f.url ? ", " + f.url : ""})`).join("\n") || "- 없음: 숫자는 [확인 필요]로 표시"}\n작가 추가 요청: ${extra || "없음"}
 채널별 결과물을 만들어라.
 형식: {"instagram":{"cards":["카드1 문구",...8장],"caption":"..."},
 "tiktok":{"scenes":["장면1 자막",...4개],"script":"40초 대본","post":"게시글"},

@@ -11,7 +11,8 @@ export interface InputItem {
 }
 export type JobStatus =
   | "접수" | "제작 중" | "검증 중" | "승인 대기" | "승인 완료" | "예약 확인" | "발행 확인";
-export interface Direction { reader: string; claim: string; title: string; }
+export interface Fact { text: string; source: string; url?: string; date?: string; }
+export interface Direction { reader: string; claim: string; title: string; facts?: Fact[]; }
 export interface Outputs {
   instagram: { cards: string[]; caption: string };
   tiktok: { scenes: string[]; script: string; post: string; voice?: VoiceSrc[] };
