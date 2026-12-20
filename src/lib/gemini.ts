@@ -26,7 +26,20 @@ const PROMPT = `이 유튜브 영상을 끝까지 보고, 한국어로 아래 �
 [확인 필요] 영상이 출처 없이 말한 숫자나 주장
 [저작권] 화면·설명에 재배포 금지 등 고지가 보이면 그대로 적고, 없으면 "보이지 않음"`;
 
+// 구글 쪽이 붐빌 때(503·429) 잠시 쉬었다 최대 3번 다시 시도한다.
 export async function analyzeYouTube(url: string): Promise<string> {
+  let last: unknown;
+  for (let i = 0; i < 3; i++) {
+    try { return await analyzeOnce(url); }
+    catch (e) {
+      last = e;
+      if (!/high demand|overloaded|UNAVAILABLE|503|429|RESOURCE_EXHAUSTED|try again/i.test(String((e as Error).message))) throw e;
+      await new Promise((r) => setTimeout(r, 4000 * (i + 1)));
+    }
+  }
+  throw last;
+}
+async function analyzeOnce(url: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("NO_GEMINI_KEY");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -35,7 +48,7 @@ export async function analyzeYouTube(url: string): Promise<string> {
     body: JSON.stringify({ contents: [{ parts: [{ file_data: { file_uri: canonical(url) } }, { text: PROMPT }] }] }),
   });
   const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string } };
-  if (!r.ok) throw new Error("제미나이 오류: " + (j.error?.message ?? r.status).toString().slice(0, 200));
+  if (!r.ok) throw new Error("제미나이 오류(" + r.status + "): " + (j.error?.message ?? "").toString().slice(0, 200));
   const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
   if (!text) throw new Error("제미나이가 빈 답을 주었습니다(비공개 영상이거나 일시 오류).");
   return text;
