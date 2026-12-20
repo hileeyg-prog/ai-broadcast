@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+export const maxDuration = 300;
 import { getJob, saveJob } from "@/lib/jobStore";
 import { proposeDirections } from "@/lib/dio";
 // 15 재처리: 디오 응답이 없던 작업을 다시 돌린다

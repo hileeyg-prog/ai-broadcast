@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+export const maxDuration = 300;
 import { askText } from "@/lib/dio";
 import { insert } from "@/lib/store";
 const MODES: Record<string, string> = {

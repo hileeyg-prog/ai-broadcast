@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+export const maxDuration = 300;
 import { saveJob, listJobs } from "@/lib/jobStore";
 import { proposeDirections, dioConnected } from "@/lib/dio";
 import type { Job } from "@/lib/types";
