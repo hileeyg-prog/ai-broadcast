@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useJob } from "@/lib/useJob";
 
-const TABS = ["인스타", "틱톡", "유튜브", "카톡"] as const;
+const TABS = ["인스타", "틱톡", "유튜브", "카톡", "4컷"] as const;
 
 export default function Result() {
   const { job, setJob, loading } = useJob();
@@ -80,6 +80,22 @@ export default function Result() {
         <button className="btn gold" disabled={job.status !== "승인 완료"} onClick={shareKit}>카톡 공유 세트 보내기 (공유글 + 이미지 + MP4)</button>
         {job.status !== "승인 완료" && <p className="note">승인한 뒤에 보낼 수 있습니다.</p>}
       </>}
+
+      {tab === "4컷" && (o.comic?.panels?.length ? <>
+        <div className="comic">
+          <div className="comic-mast"><span>유량 문명 신문 · 4컷 연재</span><span>{o.comic.episode}</span></div>
+          <h2 className="comic-title">{o.comic.series}</h2>
+          {o.comic.panels.slice(0, 4).map((p, i) => (
+            <div key={i} className="comic-panel">
+              <div className="comic-cap"><b>{i + 1}</b> {p.caption}</div>
+              <p className="comic-scene">🎨 {p.scene}</p>
+              {p.lines.map((l, k) => <div key={k} className="comic-bubble"><span>{l.who}</span>{l.text}</div>)}
+            </div>))}
+          <div className="comic-foot"><span>다음 화: {o.comic.next}</span><span>교육 목적 · 투자 권유 아님</span></div>
+        </div>
+        <Block title="4컷 대본" text={o.comic.panels.map((p, i) => `${i + 1}컷 [${p.caption}]\n그림: ${p.scene}\n` + p.lines.map((l) => `${l.who}: ${l.text}`).join("\n")).join("\n\n")} onCopy={copy} />
+        <p className="note">그림은 지금 대본과 장면 설명으로 나옵니다. 그림 자동 생성은 작업 서버를 붙인 뒤에 켭니다.</p>
+      </> : <p className="note">이 작업에는 4컷 만화가 없습니다. 대화에서 “4컷도 만들어 줘”라고 하시면 디오가 다시 씁니다.</p>)}
 
       {note && <p role="status">{note}</p>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>

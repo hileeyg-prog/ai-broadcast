@@ -80,8 +80,10 @@ export async function makeOutputs(material: string, d: Direction, extra: string)
 "tiktok":{"scenes":["장면1 자막",...4개],"script":"40초 대본","post":"게시글"},
 "youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란","outline":["대본 개요",...]},
 "kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"},
-"summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."}}
-인스타 카드 문구는 첫 줄이 큰 제목, 다음 줄부터 본문이다.`, 8000);
+"summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."},
+"comic":{"series":"연재 제목(작가 라노벨 세계관이 자료에 있으면 그것)","episode":"제N화","panels":[{"caption":"상황 자막 18자 이내","scene":"그림 설명 한 문장(인물·배경·표정)","lines":[{"who":"인물","text":"말풍선 30자 이내"}]},...정확히 4컷],"next":"다음 화 예고 한 줄"}}
+인스타 카드 문구는 첫 줄이 큰 제목, 다음 줄부터 본문이다.
+신문 4컷 만화: 기-승-전-결. 1컷 현실(시사 팩트), 2컷 전환, 3컷 질문이나 반전, 4컷 작가의 철학적 답(주권·참여·문명)으로 웃음 또는 여운. 숫자는 확인된 팩트만. 가격 전망·FOMO 금지.`, 11000);
 }
 
 // 검증: 금지 표현과 필수 고지를 기계적으로 확인한다.
@@ -93,5 +95,6 @@ export function checkOutputs(o: Outputs) {
   checks.push({ ok: !all.includes("[확인 필요]"), note: "확인 안 된 수치 없음" });
   checks.push({ ok: !!o.summary && o.summary.stats?.length === 3, note: "카톡 정리 이미지 내용(숫자 3개)" });
   checks.push({ ok: o.instagram.cards.length >= 6 && o.tiktok.scenes.length >= 4, note: "카드 6장 이상, 틱톡 4장면" });
+  checks.push({ ok: (o.comic?.panels?.length ?? 0) === 4, note: "신문 4컷 만화 4컷" });
   return checks;
 }

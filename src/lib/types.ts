@@ -19,6 +19,13 @@ export interface Outputs {
   youtube: { titles: string[]; description: string; outline: string[] };
   kakao: { post: string; sourceLink?: string };
   summary: Summary;   // 카톡 정리 이미지 1장
+  comic?: Comic;      // 신문 4컷 만화
+}
+export interface Comic {
+  series: string;     // 연재 제목
+  episode: string;    // 예: 제1화
+  panels: { caption: string; scene: string; lines: { who: string; text: string }[] }[]; // 4컷
+  next: string;       // 다음 화 예고
 }
 export interface Summary {
   kicker: string; tone: "주의" | "기본";
