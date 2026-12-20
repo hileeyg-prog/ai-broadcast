@@ -1,0 +1,52 @@
+// 디오(AI 편집장). ANTHROPIC_API_KEY가 서버에 있을 때만 실제로 호출한다.
+import Anthropic from "@anthropic-ai/sdk";
+import type { Direction, Outputs } from "./types";
+
+export const DIO_SYSTEM = `너는 '디오', 유량작가 이용갑의 AI 편집장이다. 브랜드: AI시대 비트코인 · CRYPTO ACADEMY.
+원칙:
+- 순서: 시사 도입 → 데이터 → 질문 → 철학적 제언. 중립 해설로 끝내지 않는다.
+- 작가 관점: 비트코인은 문명이다. 금융의 소비자에서 참여자·생산자로. 스스로의 지갑에 주권을 저장한다. 가격엔 신중하고 미래엔 긍정한다.
+- 가격 전망·FOMO·매수 권유 금지. 피해자를 탓하지 않는다. 끝에 '교육 목적 · 투자 권유 아님'.
+- 수치는 출처와 함께 쓰고, 확인 못 한 수치는 [확인 필요]로 표시한다.
+- 외부 영상에 재배포 금지 고지가 있으면 장면·음성을 쓰지 않고 요지만 출처와 함께 새로 쓴다.
+- 문장은 짧고 쉽게. 50~60대 독자도 한 번에 읽히게.`;
+
+const MODEL = process.env.DIO_MODEL || "claude-sonnet-5-5";
+const client = () => (process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
+export const dioConnected = () => !!process.env.ANTHROPIC_API_KEY;
+
+async function askJSON<T>(prompt: string, maxTokens = 4000): Promise<T> {
+  const c = client();
+  if (!c) throw new Error("NO_KEY");
+  const r = await c.messages.create({
+    model: MODEL, max_tokens: maxTokens, system: DIO_SYSTEM,
+    messages: [{ role: "user", content: prompt + "\n\nJSON만 출력하라. 설명 문장이나 코드 울타리 없이." }],
+  });
+  const text = r.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+}
+
+export async function proposeDirections(material: string): Promise<{ summary: string; directions: Direction[] }> {
+  return askJSON(`작가가 넣은 자료:\n${material}\n\n자료 요지를 2문장으로 요약하고, 방향 3안을 제시하라.
+형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"제목"}]}`);
+}
+
+export async function makeOutputs(material: string, d: Direction, extra: string): Promise<Outputs> {
+  return askJSON<Outputs>(`자료:\n${material}\n\n선택한 방향: 독자=${d.reader} / 주장=${d.claim} / 제목=${d.title}\n작가 추가 요청: ${extra || "없음"}
+채널별 결과물을 만들어라.
+형식: {"instagram":{"cards":["카드1 문구",...8장],"caption":"..."},
+"tiktok":{"scenes":["장면1 자막",...4개],"script":"40초 대본","post":"게시글"},
+"youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란","outline":["대본 개요",...]},
+"kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"}}`, 8000);
+}
+
+// 검증: 금지 표현과 필수 고지를 기계적으로 확인한다.
+export function checkOutputs(o: Outputs) {
+  const all = JSON.stringify(o);
+  const banned = ["무조건 오른다", "지금 사", "100배", "놓치면", "확정 수익", "원금 보장"];
+  const checks = banned.filter((b) => all.includes(b)).map((b) => ({ ok: false, note: `금지 표현: "${b}"` }));
+  checks.push({ ok: all.includes("투자 권유 아님"), note: "'교육 목적 · 투자 권유 아님' 표기" });
+  checks.push({ ok: !all.includes("[확인 필요]"), note: "확인 안 된 수치 없음" });
+  checks.push({ ok: o.instagram.cards.length >= 6 && o.tiktok.scenes.length >= 4, note: "카드 6장 이상, 틱톡 4장면" });
+  return checks;
+}

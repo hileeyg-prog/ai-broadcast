@@ -1,0 +1,85 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { useJob } from "@/lib/useJob";
+
+const TABS = ["인스타", "틱톡", "유튜브", "카톡"] as const;
+
+export default function Result() {
+  const { job, setJob, loading } = useJob();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("인스타");
+  const [note, setNote] = useState("");
+  if (loading) return <p>불러오는 중…</p>;
+  if (!job?.outputs) return <><h1>결과 확인하기</h1><p className="sub">아직 만들어진 결과물이 없습니다.</p><Link className="btn primary" href="/talk">디오와 대화하기</Link></>;
+  const o = job.outputs;
+  const copy = async (t: string) => { await navigator.clipboard.writeText(t); setNote("복사했습니다"); setTimeout(() => setNote(""), 1500); };
+  const kakaoText = o.kakao.post + (o.kakao.sourceLink && !o.kakao.post.includes(o.kakao.sourceLink) ? `\n\n▶ 원 영상: ${o.kakao.sourceLink}` : "");
+
+  async function approve() {
+    const r = await fetch(`/api/jobs/${job!.id}/approve`, { method: "POST" });
+    if (r.ok) setJob(await r.json());
+  }
+  // 카톡 공유 세트: 공유글 + 정리 이미지 + MP4를 휴대폰 공유 기능으로 한 번에
+  async function shareKit() {
+    const files: File[] = [];
+    for (const [url, name, type] of [[`/api/jobs/${job!.id}/asset/summary.png`, "정리이미지.png", "image/png"], [`/api/jobs/${job!.id}/asset/short.mp4`, "40초영상.mp4", "video/mp4"]]) {
+      const r = await fetch(url).catch(() => null);
+      if (r?.ok) files.push(new File([await r.blob()], name, { type }));
+    }
+    const data: ShareData = { text: kakaoText, ...(files.length ? { files } : {}) };
+    if (navigator.canShare?.(data)) await navigator.share(data).catch(() => {});
+    else { await copy(kakaoText); setNote("이 기기는 파일 공유를 지원하지 않아 공유글만 복사했습니다"); }
+  }
+
+  return (
+    <>
+      <h1>결과 확인하기</h1>
+      <p className="sub"><span className="status">{job.status}</span></p>
+      {job.checks && (
+        <div className="card">
+          <p className="note">디오 검증</p>
+          {job.checks.map((c, i) => <div key={i}>{c.ok ? "✅" : "⚠️"} {c.note}</div>)}
+        </div>
+      )}
+      <div className="tabs" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</div>
+
+      {tab === "인스타" && <>
+        {o.instagram.cards.map((c, i) => <div className="card" key={i}><span className="note">카드 {i + 1}</span><pre className="copy">{c}</pre></div>)}
+        <Block title="캡션" text={o.instagram.caption} onCopy={copy} />
+      </>}
+      {tab === "틱톡" && <>
+        {o.tiktok.scenes.map((s, i) => <div className="card" key={i}><span className="note">장면 {i + 1}</span><pre className="copy">{s}</pre></div>)}
+        <Block title="대본" text={o.tiktok.script} onCopy={copy} />
+        <Block title="게시글" text={o.tiktok.post} onCopy={copy} />
+      </>}
+      {tab === "유튜브" && <>
+        <Block title="제목 3안" text={o.youtube.titles.map((t, i) => `${i + 1}. ${t}`).join("\n")} onCopy={copy} />
+        <Block title="설명란" text={o.youtube.description} onCopy={copy} />
+        <Block title="대본 개요" text={o.youtube.outline.map((t) => "-. " + t).join("\n")} onCopy={copy} />
+      </>}
+      {tab === "카톡" && <>
+        <Block title="카톡 공유글" text={kakaoText} onCopy={copy} />
+        <button className="btn gold" disabled={job.status !== "승인 완료"} onClick={shareKit}>카톡 공유 세트 보내기 (공유글 + 이미지 + MP4)</button>
+        {job.status !== "승인 완료" && <p className="note">승인한 뒤에 보낼 수 있습니다.</p>}
+      </>}
+
+      {note && <p role="status">{note}</p>}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>
+        <Link className="btn" href="/talk">고쳐 달라고 하기</Link>
+        <button className="btn primary" disabled={job.status !== "승인 대기"} onClick={approve}>{job.status === "승인 완료" ? "승인함" : "승인하기"}</button>
+      </div>
+      <p className="note">승인은 기록만 남깁니다. 자동 게시는 플랫폼 심사 뒤 2단계에서 켭니다.</p>
+    </>
+  );
+}
+function Block({ title, text, onCopy }: { title: string; text: string; onCopy: (t: string) => void }) {
+  return (
+    <div className="card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="note">{title}</span>
+        <button className="btn" style={{ width: 80, minHeight: 40 }} onClick={() => onCopy(text)}>복사</button>
+      </div>
+      <pre className="copy">{text}</pre>
+    </div>
+  );
+}

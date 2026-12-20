@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI 방송국 (유량작가)
 
-## Getting Started
+휴대폰·PC 겸용 PWA. 작가용 4화면(넣기 · 디오와 대화 · 결과 확인 · 방송국)과 작업 API.
+기준 문서: 개발 착수 지시서 v2.2.
 
-First, run the development server:
-
-```bash
+## 실행
+```
+npm install
+cp .env.example .env.local   # 키는 여기에만, 대화창이나 코드에 쓰지 않는다
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 환경 변수
+- `ANTHROPIC_API_KEY` 디오(Claude API). 없으면 자료만 받아 두고 "연결 전"으로 표시
+- `DIO_MODEL` 기본 claude-sonnet-5-5
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 1주차까지 된 것
+- 첫 화면 혼합 입력(글·녹음·사진·카메라·링크·파일·붙여넣기), 칩, 기기 안 임시 저장(IndexedDB, 13초마다)
+- 작업 접수 → 디오 방향 3안 → 결과물(인스타·틱톡·유튜브·카톡 문안) → 검증 → 승인
+- 결과 확인 화면: 채널 탭, 복사, 승인, 카톡 공유 세트(휴대폰 공유 기능으로 공유글+이미지+MP4)
+- 방송국: 이번 달 비용(25만 원 상한, 20만 원 알림), 연결 상태, 지난 작업
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 다음
+- Supabase: 작업·파일 저장(현재 .data/ 파일 저장을 교체), 로그인
+- 첨부 파일 업로드와 Whisper 받아쓰기, 유튜브 자막 읽기
+- 카드 PNG·40초 MP4 렌더 작업자(헤드리스 크롬 + ffmpeg) → /api/jobs/{id}/asset/*
+- 자동 게시는 플랫폼 심사 뒤(2단계), AI 영상(3단계)

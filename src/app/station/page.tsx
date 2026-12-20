@@ -1,0 +1,41 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Job } from "@/lib/types";
+
+const CAP = 250000, ALERT = 200000;
+export default function Station() {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [dio, setDio] = useState<boolean | null>(null);
+  const router = useRouter();
+  useEffect(() => { fetch("/api/jobs").then((r) => r.json()).then((d) => { setJobs(d.jobs); setDio(d.dio); }); }, []);
+  const month = new Date().getMonth();
+  const spent = jobs.filter((j) => new Date(j.createdAt).getMonth() === month).reduce((a, j) => a + j.costWon, 0);
+  const pct = Math.min(100, (spent / CAP) * 100);
+  return (
+    <>
+      <h1>방송국 둘러보기</h1>
+      <div className="card">
+        <p className="note">이번 달 비용 (상한 25만 원, 20만 원에서 알림)</p>
+        <b style={{ fontSize: 28 }}>{spent.toLocaleString("ko-KR")}원</b>
+        <div style={{ height: 12, background: "var(--line)", borderRadius: 6, marginTop: 8 }} role="meter" aria-valuenow={spent} aria-valuemax={CAP} aria-label="이번 달 비용">
+          <div style={{ width: `${pct}%`, height: 12, borderRadius: 6, background: spent >= ALERT ? "var(--red)" : "var(--blue)" }} />
+        </div>
+      </div>
+      <div className="card">
+        <p className="note">연결 상태</p>
+        <div>{dio ? "✅" : "⏳"} 디오(Claude API) {dio ? "연결됨" : "연결 전"}</div>
+        <div>⏳ 인스타그램 · 틱톡 · 유튜브 자동 게시: 2단계</div>
+        <div>⏳ 작가 목소리 복제: 가입 후 연결</div>
+      </div>
+      <h2 style={{ fontSize: 20 }}>지난 작업</h2>
+      {jobs.length === 0 && <p className="note">아직 작업이 없습니다.</p>}
+      {jobs.map((j) => (
+        <button key={j.id} className="opt" onClick={() => { localStorage.setItem("currentJob", j.id); router.push(j.outputs ? "/result" : "/talk"); }}>
+          <span className="status">{j.status}</span> <span className="note">{new Date(j.createdAt).toLocaleDateString("ko-KR")}</span><br />
+          <b>{j.directions?.[j.chosen ?? 0]?.title || j.memo.slice(0, 40) || "제목 없음"}</b>
+        </button>
+      ))}
+    </>
+  );
+}

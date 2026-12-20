@@ -1,0 +1,28 @@
+import { NextResponse } from "next/server";
+import { saveJob, listJobs } from "@/lib/jobStore";
+import { proposeDirections, dioConnected } from "@/lib/dio";
+import type { Job } from "@/lib/types";
+
+export async function GET() { return NextResponse.json({ jobs: await listJobs(), dio: dioConnected() }); }
+
+export async function POST(req: Request) {
+  const body = (await req.json()) as { memo: string; links: string[]; notes: string[] };
+  const job: Job = {
+    id: crypto.randomUUID(), status: "접수", createdAt: Date.now(),
+    memo: (body.memo || "").slice(0, 20000), links: (body.links || []).slice(0, 10),
+    messages: [], costWon: 0,
+  };
+  const material = [job.memo, ...job.links.map((l) => "링크: " + l), ...(body.notes || [])].join("\n");
+  try {
+    const r = await proposeDirections(material);
+    job.directions = r.directions;
+    job.messages.push({ from: "디오", text: `자료를 읽었습니다.\n${r.summary}\n\n방향 세 가지를 골라 보세요.`, at: Date.now() });
+    job.status = "제작 중";
+  } catch (e) {
+    job.messages.push({ from: "디오", text: (e as Error).message === "NO_KEY"
+      ? "아직 디오의 두뇌(Claude API 키)가 연결되지 않았습니다. 자료는 잘 받아 두었고, 연결되면 바로 방향 3안을 드립니다."
+      : "자료를 읽다가 문제가 생겼습니다. 잠시 뒤 다시 맡겨 주세요.", at: Date.now() });
+  }
+  await saveJob(job);
+  return NextResponse.json(job);
+}
