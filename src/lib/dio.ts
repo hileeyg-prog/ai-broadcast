@@ -1,6 +1,7 @@
 // 디오(AI 편집장). ANTHROPIC_API_KEY가 서버에 있을 때만 실제로 호출한다.
 import Anthropic from "@anthropic-ai/sdk";
 import type { Direction, Outputs } from "./types";
+import { all, insert, getSettings } from "./store";
 
 export const DIO_SYSTEM = `너는 '디오', 유량작가 이용갑의 AI 편집장이다. 브랜드: AI시대 비트코인 · CRYPTO ACADEMY.
 원칙:
@@ -15,14 +16,29 @@ const MODEL = process.env.DIO_MODEL || "claude-sonnet-5-5";
 const client = () => (process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
 export const dioConnected = () => !!process.env.ANTHROPIC_API_KEY;
 
-async function askJSON<T>(prompt: string, maxTokens = 4000): Promise<T> {
+// 시스템 지침 = 기본 원칙 + 환경 설정의 문체·고지 + 작가가 남긴 지속 규칙
+async function system() {
+  const [st, rules] = await Promise.all([getSettings(), all("rules")]);
+  const active = rules.filter((r) => r.active !== false).map((r) => "- " + r.body);
+  return [DIO_SYSTEM, st.style ? "문체 예문:\n" + st.style : "", st.disclosure ? "고지 문구: " + st.disclosure : "",
+    active.length ? "작가가 '앞으로도 이렇게'라고 정한 규칙:\n" + active.join("\n") : ""].filter(Boolean).join("\n\n");
+}
+// 원화 비용 기록(단가는 환경 변수, 기본값은 추정치)
+async function logCost(usage: { input_tokens: number; output_tokens: number }, jobId?: string) {
+  const inW = Number(process.env.PRICE_IN_WON_PER_MTOK || 4350), outW = Number(process.env.PRICE_OUT_WON_PER_MTOK || 21750);
+  const won = Math.ceil((usage.input_tokens * inW + usage.output_tokens * outW) / 1e6);
+  await insert("costs", { service: "Claude " + MODEL, won, jobId: jobId ?? "" });
+  return won;
+}
+export async function askText(prompt: string, maxTokens = 4000, jobId?: string): Promise<string> {
   const c = client();
   if (!c) throw new Error("NO_KEY");
-  const r = await c.messages.create({
-    model: MODEL, max_tokens: maxTokens, system: DIO_SYSTEM,
-    messages: [{ role: "user", content: prompt + "\n\nJSON만 출력하라. 설명 문장이나 코드 울타리 없이." }],
-  });
-  const text = r.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  const r = await c.messages.create({ model: MODEL, max_tokens: maxTokens, system: await system(), messages: [{ role: "user", content: prompt }] });
+  await logCost(r.usage, jobId);
+  return r.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+}
+async function askJSON<T>(prompt: string, maxTokens = 4000): Promise<T> {
+  const text = await askText(prompt + "\n\nJSON만 출력하라. 설명 문장이나 코드 울타리 없이.", maxTokens);
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
 

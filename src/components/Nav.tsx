@@ -9,6 +9,7 @@ const items = [
 ];
 export default function Nav() {
   const p = usePathname();
+  if (p.startsWith("/admin")) return null;
   return (
     <nav className="nav" aria-label="주요 화면">
       {items.map((i) => (

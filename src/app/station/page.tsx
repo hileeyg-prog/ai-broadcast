@@ -7,8 +7,12 @@ const CAP = 250000, ALERT = 200000;
 export default function Station() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [dio, setDio] = useState<boolean | null>(null);
+  const [series, setSeries] = useState<{ id: string; name: string; total: number; done: number }[]>([]);
   const router = useRouter();
-  useEffect(() => { fetch("/api/jobs").then((r) => r.json()).then((d) => { setJobs(d.jobs); setDio(d.dio); }); }, []);
+  useEffect(() => {
+    fetch("/api/jobs").then((r) => r.json()).then((d) => { setJobs(d.jobs); setDio(d.dio); });
+    fetch("/api/admin/overview").then((r) => r.json()).then((o) => setSeries(o.series));
+  }, []);
   const month = new Date().getMonth();
   const spent = jobs.filter((j) => new Date(j.createdAt).getMonth() === month).reduce((a, j) => a + j.costWon, 0);
   const pct = Math.min(100, (spent / CAP) * 100);
@@ -28,6 +32,10 @@ export default function Station() {
         <div>⏳ 인스타그램 · 틱톡 · 유튜브 자동 게시: 2단계</div>
         <div>⏳ 작가 목소리 복제: 가입 후 연결</div>
       </div>
+      {series.length > 0 && <div className="card"><p className="note">시리즈 진행률</p>
+        {series.map((x) => <div key={x.id} style={{ margin: "6px 0" }}>{x.name} <b>{x.done}/{x.total}</b>
+          <div style={{ height: 8, background: "var(--line)", borderRadius: 4 }}><div style={{ width: `${(x.done / x.total) * 100}%`, height: 8, borderRadius: 4, background: "var(--gold)" }} /></div></div>)}</div>}
+      <a className="btn" href="/admin/dashboard" style={{ marginBottom: 14 }}>관리자 화면 (PC) →</a>
       <h2 style={{ fontSize: 20 }}>지난 작업</h2>
       {jobs.length === 0 && <p className="note">아직 작업이 없습니다.</p>}
       {jobs.map((j) => (
