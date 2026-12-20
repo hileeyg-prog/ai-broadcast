@@ -20,10 +20,15 @@ export async function POST(req: Request) {
     job.messages.push({ from: "디오", text: `자료를 읽었습니다.\n${r.summary}\n\n방향 세 가지를 골라 보세요.`, at: Date.now() });
     job.status = "제작 중";
   } catch (e) {
+    console.error("proposeDirections", e);
     job.messages.push({ from: "디오", text: (e as Error).message === "NO_KEY"
       ? "아직 디오의 두뇌(Claude API 키)가 연결되지 않았습니다. 자료는 잘 받아 두었고, 연결되면 바로 방향 3안을 드립니다."
-      : "자료를 읽다가 문제가 생겼습니다. 잠시 뒤 다시 맡겨 주세요.", at: Date.now() });
+      : "자료를 읽다가 문제가 생겼습니다. 잠시 뒤 다시 맡겨 주세요. (" + ((e as Error).message || "").slice(0, 160) + ")", at: Date.now() });
   }
-  await saveJob(job);
+  try { await saveJob(job); }
+  catch (e) {
+    console.error("saveJob", e);
+    return NextResponse.json({ error: "저장 서버에 쓰지 못했습니다: " + ((e as Error).message || String(e)).slice(0, 200) }, { status: 500 });
+  }
   return NextResponse.json(job);
 }

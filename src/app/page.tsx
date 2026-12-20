@@ -78,7 +78,13 @@ export default function Home() {
       .concat(items.filter((i) => ["voice", "photo", "file"].includes(i.kind)).map((i) => `[첨부: ${i.label}]`));
     try {
       const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ memo, links, notes }) });
-      const job = await r.json();
+      const txt = await r.text();
+      let job: { id?: string; error?: string } = {};
+      try { job = JSON.parse(txt); } catch { /* 서버가 JSON이 아닌 답을 줌 */ }
+      if (!r.ok || !job.id) {
+        setMsg(`서버에서 문제가 생겼습니다 (${r.status}). ${job.error ?? txt.slice(0, 120)} 넣은 자료는 그대로 저장되어 있습니다.`);
+        setBusy(false); return;
+      }
       localStorage.setItem("currentJob", job.id);
       await clearDraft();
       router.push("/talk");
