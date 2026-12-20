@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, gateOn, validToken } from "@/lib/session";
-const OPEN = ["/login", "/api/login", "/manifest.webmanifest", "/sw.js", "/icons/", "/_next/", "/favicon"];
+const OPEN = ["/login", "/api/login", "/api/health", "/manifest.webmanifest", "/sw.js", "/icons/", "/_next/", "/favicon"];
 export async function middleware(req: NextRequest) {
   if (!gateOn()) return NextResponse.next();
   const p = req.nextUrl.pathname;
