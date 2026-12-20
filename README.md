@@ -38,3 +38,8 @@ npm run dev
 - Node 20+, ffmpeg, 크롬(CHROME_PATH), Python + faster-whisper (받아쓰기 작업자)
 - Supabase: supabase/migrations/0001_init.sql 실행 → 작가 로그인 뒤 owner 표에 작가 id 한 줄
 - 렌더·받아쓰기는 Vercel 함수가 아닌 별도 작업자 서버(예: Fly.io·Railway)에서 돌린다
+
+## 배포 상태
+- 앱 주소: https://ai-broadcast-nine.vercel.app (Vercel, main 브랜치에 올리면 자동 배포)
+- 필요한 환경 변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, APP_PASSCODE, APP_SECRET, ANTHROPIC_API_KEY
+- 이미지·영상 렌더와 받아쓰기는 Vercel에서 돌지 않으므로 별도 작업 서버가 필요합니다.
