@@ -40,3 +40,10 @@ alter table chunks enable row level security;
 
 -- 결과물 파일(PNG·MP4·녹음)은 비공개 버킷에
 insert into storage.buckets (id, name, public) values ('assets', 'assets', false) on conflict (id) do nothing;
+
+-- 서버(service_role)가 표를 읽고 쓸 수 있게 권한 부여 (새 Supabase 프로젝트는 자동으로 주지 않음)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
