@@ -10,9 +10,11 @@ cp .env.example .env.local   # 키는 여기에만, 대화창이나 코드에 �
 npm run dev
 ```
 
-## 환경 변수
+## 환경 변수 (.env.example 참고)
 - `ANTHROPIC_API_KEY` 디오(Claude API). 없으면 자료만 받아 두고 "연결 전"으로 표시
 - `DIO_MODEL` 기본 claude-sonnet-5-5
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 있으면 Supabase에 저장, 없으면 `.data/` 파일 저장
+- `APP_PASSCODE`, `APP_SECRET` 있으면 작가 전용 잠금(접속 암호 한 번, 90일 기억)
 
 ## 1주차까지 된 것
 - 첫 화면 혼합 입력(글·녹음·사진·카메라·링크·파일·붙여넣기), 칩, 기기 안 임시 저장(IndexedDB, 13초마다)

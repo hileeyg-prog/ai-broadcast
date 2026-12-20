@@ -1,62 +1,42 @@
--- 유량 AI 방송국 · Supabase 초기 스키마 (지시서 v2.2 §4, v2.1 §7)
+-- 유량 AI 방송국 · Supabase 초기 스키마
+-- 앱 서버만 service_role 키로 접근한다. 브라우저에는 키를 주지 않는다(RLS를 켜고 정책을 두지 않음 = 외부 접근 차단).
 create extension if not exists vector;
 
-create table jobs (
-  id uuid primary key default gen_random_uuid(),
-  status text not null default '접수' check (status in ('접수','제작 중','검증 중','승인 대기','승인 완료','예약 확인','발행 확인')),
-  memo text, links text[] default '{}', directions jsonb, chosen int, outputs jsonb, checks jsonb,
-  cost_won int default 0, series_id uuid, episode_no int,
-  created_at timestamptz default now(), updated_at timestamptz default now()
+-- 작업: 상태는 지시서의 7단계
+create table if not exists jobs (
+  id text primary key,
+  status text not null check (status in ('접수','제작 중','검증 중','승인 대기','승인 완료','예약 확인','발행 확인')),
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
-create table job_messages (id bigserial primary key, job_id uuid references jobs on delete cascade, sender text check (sender in ('작가','디오')), body text, created_at timestamptz default now());
-create table inputs (id uuid primary key default gen_random_uuid(), job_id uuid references jobs on delete cascade, kind text, label text, text text, storage_path text, mime text, duration_sec real, created_at timestamptz default now());
+create index if not exists jobs_created on jobs (created_at desc);
 
--- 02·13 원본과 지식 조각
-create table sources (id uuid primary key default gen_random_uuid(), kind text, title text, url text, body text, hash text unique,
-  visibility text default '비공개', rights text, version int default 1, created_at timestamptz default now(), updated_at timestamptz default now());
-create table chunks (id bigserial primary key, source_id uuid references sources on delete cascade, ord int, page_or_time text, body text, topic text, embedding vector(1024));
-create index on chunks using hnsw (embedding vector_cosine_ops);
+-- 원본·시리즈·회차·편성·채널·성과·커뮤니티·규칙·경보·비용·설정 등 (collection 이름으로 구분)
+create table if not exists records (
+  id uuid primary key,
+  collection text not null,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists records_col on records (collection, created_at);
+-- 같은 결과물을 같은 채널에 두 번 예약하지 못하게(취소된 것은 제외)
+create unique index if not exists schedule_once on records ((data->>'jobId'), (data->>'channel'))
+  where collection = 'schedule' and coalesce(data->>'state','') <> '취소';
+-- 같은 원본을 두 번 넣지 못하게
+create unique index if not exists sources_hash on records ((data->>'hash')) where collection = 'sources';
 
--- 03 주장 검증
-create table claims (id uuid primary key default gen_random_uuid(), job_id uuid references jobs on delete set null, claim text, evidence text, source_url text, verdict text, checked_at timestamptz);
+-- 13 보관소 의미 검색(다음 단계에서 사용): 원본 문단과 벡터
+create table if not exists chunks (
+  id bigserial primary key,
+  source_id uuid references records(id) on delete cascade,
+  ord int, body text, embedding vector(1024)
+);
 
--- 결과물·승인·발행
-create table assets (id uuid primary key default gen_random_uuid(), job_id uuid references jobs on delete cascade, name text, storage_path text, sha256 text, channel text, created_at timestamptz default now());
-create table approvals (id bigserial primary key, job_id uuid references jobs on delete cascade, approver text, approved_at timestamptz default now(), note text);
-create table schedule (id uuid primary key default gen_random_uuid(), job_id uuid references jobs on delete cascade, channel text, at timestamptz,
-  state text default '예약' check (state in ('예약','발행','취소','오류')), external_id text, url text, attempts int default 0, error text,
-  created_at timestamptz default now(), updated_at timestamptz default now(), unique (job_id, channel, state));
-create table publishing_control (id int primary key default 1 check (id = 1), paused boolean default false, paused_at timestamptz, reason text);
+alter table jobs enable row level security;
+alter table records enable row level security;
+alter table chunks enable row level security;
 
--- 07 음성 동의
-create table consents (id uuid primary key default gen_random_uuid(), person text, scope text, recording_path text, label_required boolean default true, granted_at timestamptz, revoked_at timestamptz);
-
--- 10·11 채널과 성과 (토큰은 Vault에만, 여기엔 상태만)
-create table channels (id uuid primary key default gen_random_uuid(), name text, account text, state text default '연결 전', last_test timestamptz, scopes text);
-create table metrics (id bigserial primary key, schedule_id uuid references schedule on delete cascade, channel text, reach int, views int, saves int, shares int, measured_at timestamptz default now());
-
--- 12 시리즈와 회차
-create table series (id uuid primary key default gen_random_uuid(), name text unique, total int, description text);
-create table episodes (id uuid primary key default gen_random_uuid(), series_id uuid references series on delete cascade, no int, part text, chapter text,
-  topic text, keywords text[], state text default '기획' check (state in ('기획','제작','발행')), job_id uuid references jobs on delete set null, in_book boolean default false, unique (series_id, no));
-
--- 14 커뮤니티, 15 자동화, 16 설정
-create table community (id uuid primary key default gen_random_uuid(), question text, asker text, category text, draft_reply text, state text default '새 질문', created_at timestamptz default now());
-create table rules (id uuid primary key default gen_random_uuid(), body text, active boolean default true, created_at timestamptz default now(), revoked_at timestamptz);
-create table costs (id bigserial primary key, job_id uuid references jobs on delete set null, service text, won int, at timestamptz default now());
-create table alerts (id bigserial primary key, level text, message text, resolved boolean default false, created_at timestamptz default now());
-create table settings (key text primary key, value text, updated_at timestamptz default now());
-
--- 작가 한 명만 쓰는 앱: owner 표에 등록된 계정만 모든 표를 읽고 쓴다
-create table owner (user_id uuid primary key references auth.users on delete cascade);
-alter table owner enable row level security;
-create policy owner_self on owner for select to authenticated using (user_id = auth.uid());
-create or replace function is_owner() returns boolean language sql stable security definer set search_path = public
-  as $$ select exists (select 1 from owner where user_id = auth.uid()) $$;
-do $$ declare t text; begin
-  foreach t in array array['jobs','job_messages','inputs','sources','chunks','claims','assets','approvals','schedule','publishing_control','consents','channels','metrics','series','episodes','community','rules','costs','alerts','settings'] loop
-    execute format('alter table %I enable row level security', t);
-    execute format('create policy owner_all on %I for all to authenticated using (is_owner()) with check (is_owner())', t);
-  end loop;
-end $$;
--- 처음 한 번: 작가가 로그인한 뒤 SQL 편집기에서 insert into owner values ('<작가 user id>');
+-- 결과물 파일(PNG·MP4·녹음)은 비공개 버킷에
+insert into storage.buckets (id, name, public) values ('assets', 'assets', false) on conflict (id) do nothing;
