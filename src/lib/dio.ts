@@ -42,8 +42,8 @@ async function askJSON<T>(prompt: string, maxTokens = 4000): Promise<T> {
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
 
-export async function proposeDirections(material: string): Promise<{ summary: string; directions: Direction[] }> {
-  return askJSON(`작가가 넣은 자료:\n${material}\n\n자료 요지를 2문장으로 요약하고, 방향 3안을 제시하라.
+export async function proposeDirections(material: string, feedback = ""): Promise<{ summary: string; directions: Direction[] }> {
+  return askJSON(`작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}자료 요지를 2문장으로 요약하고, 방향 3안을 제시하라.
 형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"제목"}]}`);
 }
 

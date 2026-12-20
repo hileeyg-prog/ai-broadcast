@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 export const maxDuration = 300;
 import { getJob, saveJob } from "@/lib/jobStore";
-import { makeOutputs, checkOutputs } from "@/lib/dio";
+import { makeOutputs, checkOutputs, proposeDirections } from "@/lib/dio";
 
 // 작가가 방향을 고르거나 고쳐 말하면, 결과물을 만들고 검증해 '승인 대기'로 올린다.
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +11,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (text) job.messages.push({ from: "작가", text: text.slice(0, 4000), at: Date.now() });
   if (typeof chosen === "number") job.chosen = chosen;
   const d = job.directions?.[job.chosen ?? -1];
-  if (d) {
+  const material0 = [job.memo, ...job.links.map((l) => "링크: " + l)].join("\n");
+  if (!d && text) {
+    // 아직 방향을 고르기 전: 작가 의견을 반영해 방향 3안을 다시 낸다.
+    try {
+      const feedback = job.messages.filter((m) => m.from === "작가").map((m) => m.text).join("\n");
+      const r = await proposeDirections(material0, feedback);
+      job.directions = r.directions; job.chosen = undefined;
+      job.messages.push({ from: "디오", text: `말씀 반영해서 방향을 다시 잡았습니다.\n${r.summary}\n\n아래에서 하나 골라 주세요.`, at: Date.now() });
+    } catch (e) {
+      console.error("redirect", e);
+      job.messages.push({ from: "디오", text: "의견을 반영하다가 문제가 생겼습니다. 잠시 뒤 다시 보내 주세요. (" + String((e as Error).message).slice(0, 160) + ")", at: Date.now() });
+    }
+  } else if (d) {
     try {
       const material = [job.memo, ...job.links.map((l) => "링크: " + l)].join("\n");
       const extra = job.messages.filter((m) => m.from === "작가").map((m) => m.text).join("\n");
@@ -20,10 +32,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       job.checks = checkOutputs(job.outputs);
       job.status = "승인 대기";
       job.messages.push({ from: "디오", text: "결과물을 만들었습니다. '결과 확인'에서 채널별로 보시고 승인해 주세요.", at: Date.now() });
-    } catch {
-      job.messages.push({ from: "디오", text: "결과물을 만들지 못했습니다. 디오 연결 상태를 확인해 주세요.", at: Date.now() });
+    } catch (e) {
+      console.error("makeOutputs", e);
+      job.messages.push({ from: "디오", text: "결과물을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요. (" + String((e as Error).message).slice(0, 160) + ")", at: Date.now() });
     }
   }
-  await saveJob(job);
+  try { await saveJob(job); }
+  catch (e) { return NextResponse.json({ error: "저장 서버에 쓰지 못했습니다: " + String((e as Error).message ?? e).slice(0, 200) }, { status: 500 }); }
   return NextResponse.json(job);
 }
