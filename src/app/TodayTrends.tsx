@@ -16,11 +16,12 @@ export default function TodayTrends({ onPick, busy }: { onPick: (it: TrendItem, 
   const [media, setMedia] = useState<string | null>(null);
   const [items, setItems] = useState<TrendItem[]>([]);
   const [state, setState] = useState("");
+  const [region, setRegion] = useState<"kr" | "global">("kr");
 
-  async function open(t: "btc" | "ai", m: string) {
-    setTopic(t); setMedia(m); setItems([]); setState("불러오는 중…");
+  async function open(t: "btc" | "ai", m: string, rg = region) {
+    setTopic(t); setMedia(m); setRegion(rg); setItems([]); setState(rg === "global" && m !== "news" ? "해외 영상을 불러와 한글로 옮기는 중…" : "불러오는 중…");
     try {
-      const r = await fetch(`/api/trends?topic=${t}&media=${m}`, { cache: "no-store" });
+      const r = await fetch(`/api/trends?topic=${t}&media=${m}&region=${rg}`, { cache: "no-store" });
       const j = await r.json();
       setItems(j.items ?? []);
       setState(j.error ? j.error : (j.items?.length ? "" : "지금은 목록이 비어 있습니다."));
@@ -39,6 +40,9 @@ export default function TodayTrends({ onPick, busy }: { onPick: (it: TrendItem, 
       <div className="grid3">
         {MEDIA.map((m) => <button key={m.id} className={"btn" + (media === m.id ? " on" : "")} onClick={() => open(topic, m.id)}><i>{m.icon}</i>{m.label}</button>)}
       </div>
+      {media && media !== "news" && <div className="seg small" role="tablist">
+        {(["kr", "global"] as const).map((rg) => <button key={rg} role="tab" aria-selected={region === rg} className={region === rg ? "on" : ""} onClick={() => open(topic, media, rg)}>{rg === "kr" ? "🇰🇷 국내" : "🌍 해외(한글 번역)"}</button>)}
+      </div>}
       {media && <p className="note">{topic === "btc" ? "비트코인" : "AI"} · {cur?.hint}. 고르면 디오가 바로 작업을 시작합니다.</p>}
       {state && <p className="note">{state}</p>}
       <ul className="trend-list">
@@ -47,7 +51,7 @@ export default function TodayTrends({ onPick, busy }: { onPick: (it: TrendItem, 
             <button disabled={busy} onClick={() => onPick(it, cur?.label ?? "")}>
               <span className="rank">{i + 1}</span>
               {it.thumb && <img src={it.thumb} alt="" loading="lazy" />}
-              <span className="tt"><b>{it.title}</b><small>{it.source} · {ago(it.date)}{it.views != null ? " · " + views(it.views) : ""}</small></span>
+              <span className="tt"><b>{it.title}</b>{it.original && <small className="orig">{it.original}</small>}<small>{it.source} · {ago(it.date)}{it.views != null ? " · " + views(it.views) : ""}</small></span>
             </button>
           </li>
         ))}

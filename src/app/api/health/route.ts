@@ -40,6 +40,7 @@ export async function GET() {
   }
   // 오늘의 화제: 기사 목록 개수와 유튜브 연결 상태(무료 범위)
   const count = (p: Promise<unknown[]>) => p.then((x) => `정상 ${x.length}건`).catch((e) => "오류: " + String((e as Error).message).slice(0, 120));
-  const trends = { news: await count(getTrends("btc", "news")), youtube: process.env.YOUTUBE_API_KEY ? await count(getTrends("btc", "shorts")) : "키 없음" };
+  const trends = { news: await count(getTrends("btc", "news")), youtube: process.env.YOUTUBE_API_KEY ? await count(getTrends("btc", "shorts")) : "키 없음",
+    global: process.env.YOUTUBE_API_KEY ? await getTrends("btc", "youtube", "global").then((x) => `정상 ${x.length}건, 번역 ${x.filter((i) => i.original).length}건 (예: ${x[0]?.title ?? "-"})`).catch((e) => "오류: " + String((e as Error).message).slice(0, 120)) : "키 없음" };
   return NextResponse.json({ env, keys, gemini, trends, supabase, claude, model: process.env.DIO_MODEL || "claude-sonnet-5-5" });
 }
