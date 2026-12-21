@@ -7,6 +7,18 @@ export function youtubeLinks(links: string[]): string[] {
   return links.filter((l) => /^https?:\/\/(www\.|m\.)?(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(l.trim()));
 }
 // youtu.be/ID, shorts/ID → watch?v=ID 로 통일
+export function videoId(u: string): string {
+  const c = canonical(u); const m = c.match(/[?&]v=([^&]+)/); return m ? m[1] : "";
+}
+// 유튜브 공식 API로 영상의 실제 제목·채널·설명란을 가져온다(YOUTUBE_API_KEY 필요).
+export async function youtubeMeta(u: string): Promise<{ title: string; channel: string; date: string; description: string } | null> {
+  const key = process.env.YOUTUBE_API_KEY; const id = videoId(u);
+  if (!key || !id) return null;
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&key=${key}`);
+  if (!r.ok) return null;
+  const s = (await r.json())?.items?.[0]?.snippet;
+  return s ? { title: s.title, channel: s.channelTitle, date: String(s.publishedAt).slice(0, 10), description: String(s.description ?? "").slice(0, 1500) } : null;
+}
 function canonical(u: string): string {
   try {
     const x = new URL(u.trim());
@@ -17,7 +29,8 @@ function canonical(u: string): string {
   } catch { return u; }
 }
 
-const PROMPT = `이 유튜브 영상을 끝까지 보고, 한국어로 아래 형식대로 정리하라. 영상에 없는 내용은 쓰지 않는다. 화면이나 음성에서 확인한 것만 쓴다.
+const PROMPT = `영상을 열 수 없거나 내용을 확인할 수 없으면 다른 말 없이 ACCESS_FAIL 한 단어만 답하라. 추측해서 쓰지 않는다.
+이 유튜브 영상을 끝까지 보고, 한국어로 아래 형식대로 정리하라. 영상에 없는 내용은 쓰지 않는다. 화면이나 음성에서 확인한 것만 쓴다.
 [영상] 제목 / 채널(진행자) / 화면에 보이는 날짜가 있으면 날짜
 [요지] 3문장
 [핵심 발언] 직접 인용 3~5개. 각 줄: "인용문" (MM:SS, 말한 사람)
@@ -51,5 +64,6 @@ async function analyzeOnce(url: string): Promise<string> {
   if (!r.ok) throw new Error("제미나이 오류(" + r.status + "): " + (j.error?.message ?? "").toString().slice(0, 200));
   const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
   if (!text) throw new Error("제미나이가 빈 답을 주었습니다(비공개 영상이거나 일시 오류).");
+  if (/^ACCESS_FAIL/.test(text)) throw new Error("제미나이가 이 영상을 열지 못했습니다(유튜브 공식 정보와 웹 검색으로 대신합니다).");
   return text;
 }

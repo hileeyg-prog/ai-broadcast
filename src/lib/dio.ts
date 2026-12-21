@@ -63,7 +63,8 @@ async function askJSON<T>(prompt: string, maxTokens = 4000, search = 0, effort?:
 }
 
 export async function proposeDirections(material: string, feedback = ""): Promise<{ summary: string; directions: Direction[] }> {
-  return askJSON(`작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}먼저 자료에 링크가 있으면 web_fetch로 그 페이지를 읽어 제목·채널·날짜·설명을 확인하고(유튜브는 제목과 설명란), 웹 검색으로 같은 주제의 최신 보도와 공식 자료를 확인하라.
+  return askJSON(`작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}주제의 기준: 작가가 고른 자료의 제목과 '유튜브 공식 정보'가 이 작업의 주제다. 제미나이 정리나 검색 결과가 이 제목과 다른 주제를 말하면 그것을 따르지 말고, 제목의 주제로 방향을 잡은 뒤 요약에 '영상 분석이 제목과 달랐다'고 한 줄 밝힌다.
+먼저 자료에 링크가 있으면 web_fetch로 그 페이지를 읽어 제목·채널·날짜·설명을 확인하고(유튜브는 제목과 설명란), 웹 검색으로 같은 주제의 최신 보도와 공식 자료를 확인하라.
 링크를 끝내 읽지 못해도 '가안'이라고 쓰지 말고, 검색으로 확인한 시사 사실로 방향을 확정하라. 못 읽은 부분만 요약에 한 줄로 밝힌다.
 그다음 자료 요지를 2문장으로 요약하고, 방향 3안을 제시하라.
 각 방향에는 그 주장을 뒷받침하는 팩트 2~3개를 붙인다. 팩트는 숫자·기관 발표·직접 인용 중 하나이며, 반드시 검색으로 확인한 것만 쓰고 출처(기관·매체명), 날짜, 주소를 단다.

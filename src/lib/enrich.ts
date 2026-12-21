@@ -1,6 +1,6 @@
 // 디오에게 넘기기 전에 자료를 보강한다: 유튜브 링크는 제미나이가 영상을 보고 정리한 내용을 붙인다.
 import type { Job } from "./types";
-import { analyzeYouTube, geminiConnected, youtubeLinks } from "./gemini";
+import { analyzeYouTube, geminiConnected, youtubeLinks, youtubeMeta } from "./gemini";
 import { insert } from "./store";
 
 export async function enrichMaterial(job: Job, extraNotes: string[] = [], onStep?: (label: string, detail?: string) => Promise<void>): Promise<string> {
@@ -25,6 +25,9 @@ export async function enrichMaterial(job: Job, extraNotes: string[] = [], onStep
       notes.push(`[제미나이 분석 실패: ${url}] ${msg}`);
     }
   }));
+  // 영상의 실제 제목·설명란(유튜브 공식 API). 이것이 주제의 기준이다.
+  const metas = await Promise.all(urls.slice(0, 3).map((u) => youtubeMeta(u).catch(() => null)));
+  metas.forEach((m, i) => { if (m) notes.unshift(`[유튜브 공식 정보: ${urls[i]}]\n제목: ${m.title}\n채널: ${m.channel} · 올린 날 ${m.date}\n설명란: ${m.description || "없음"}`); });
   for (const url of urls.slice(0, 3)) {
     const a = job.analyses.find((x) => x.url === url);
     if (a) notes.push(`[${a.by}가 영상을 직접 보고 정리한 내용: ${url}]\n${a.text}`);

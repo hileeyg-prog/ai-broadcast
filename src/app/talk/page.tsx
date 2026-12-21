@@ -33,6 +33,11 @@ export default function Talk() {
     <>
       <h1>디오와 대화하기</h1>
       <p className="sub"><span className="status">{job.status}</span></p>
+      <div className="card srcbox">
+        <p className="note">이 작업의 자료</p>
+        <div>{job.memo.split("\n")[0].replace(/^오늘의 화제\([^)]*\)에서 고른 자료: /, "").slice(0, 140)}</div>
+        {job.links.slice(0, 3).map((l) => /^https?:\/\//.test(l) ? <a key={l} className="note" href={l} target="_blank" rel="noreferrer">{l} ↗</a> : null)}
+      </div>
       {job.messages.map((m, i) => <div key={i} className={"bubble " + (m.from === "디오" ? "dio" : "me")}>{m.text}</div>)}
       {job.directions && (
         <div className="card">
