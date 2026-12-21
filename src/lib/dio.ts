@@ -25,7 +25,9 @@ async function system() {
 }
 // 원화 비용 기록(단가는 환경 변수, 기본값은 추정치)
 async function logCost(usage: { input_tokens: number; output_tokens: number }, jobId?: string) {
-  const inW = Number(process.env.PRICE_IN_WON_PER_MTOK || 4350), outW = Number(process.env.PRICE_OUT_WON_PER_MTOK || 21750);
+  // 모델별 단가(1달러=1,450원): Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.1/$0.5 (100만 토큰당).
+  const [pi, po] = /opus/.test(MODEL) ? [5800, 29000] : /haiku/.test(MODEL) ? [145, 725] : [2900, 14500];
+  const inW = Number(process.env.PRICE_IN_WON_PER_MTOK || pi), outW = Number(process.env.PRICE_OUT_WON_PER_MTOK || po);
   const won = Math.ceil((usage.input_tokens * inW + usage.output_tokens * outW) / 1e6);
   await insert("costs", { service: "Claude " + MODEL, won, jobId: jobId ?? "" });
   return won;
