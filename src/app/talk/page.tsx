@@ -10,6 +10,8 @@ export default function Talk() {
   const [err, setErr] = useState("");
   const [now, setNow] = useState(Date.now());
   const [memoOpen, setMemoOpen] = useState(false);
+  const [budget, setBudget] = useState<{ spent: number; cap: number; estimate: number } | null>(null);
+  useEffect(() => { fetch("/api/budget").then((r) => (r.ok ? r.json() : null)).then(setBudget).catch(() => {}); }, [job?.chosen, job?.working]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   if (loading) return <p>불러오는 중…</p>;
   if (!job) return <Empty />;
@@ -42,7 +44,7 @@ export default function Talk() {
       {job.messages.map((m, i) => <div key={i} className={"bubble " + (m.from === "디오" ? "dio" : "me")}>{m.text}</div>)}
       {job.directions && (
         <div className="card">
-          <p className="note">편집장님, 어느 이야기로 갈까요?</p>
+          <p className="note">편집장님, 어느 이야기로 갈까요?{budget ? ` · 고르면 약 ${budget.estimate.toLocaleString("ko-KR")}원 · 오늘 ${budget.spent.toLocaleString("ko-KR")}원 / 한도 ${budget.cap.toLocaleString("ko-KR")}원` : ""}</p>
           {job.directions.map((d, i) => (
             <button key={i} className={"opt dir" + (job.chosen === i ? " on" : "")} disabled={busy} onClick={() => send({ chosen: i })}>
               <span className="dnum">{i + 1}</span>

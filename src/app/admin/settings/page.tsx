@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 const F: [string, string, boolean?][] = [["brand", "브랜드"], ["publisher", "발행인"], ["editor", "AI 편집장 이름"], ["disclosure", "고지 문구(모든 결과물 끝)"],
-  ["budget_cap", "월 비용 상한(원)"], ["budget_alert", "알림 기준(원)"], ["retention_days", "자료 보존 기간(일)"], ["style", "유량체 문체 예문 (디오가 따라 씁니다)", true]];
+  ["budget_cap", "월 비용 상한(원)"], ["daily_cap_won", "하루 비용 한도(원, 기본 5000)"], ["budget_alert", "알림 기준(원)"], ["retention_days", "자료 보존 기간(일)"], ["style", "유량체 문체 예문 (디오가 따라 씁니다)", true]];
 export default function P() {
   const [s, setS] = useState<Record<string, string>>({}); const [msg, setMsg] = useState("");
   useEffect(() => { fetch("/api/admin/settings").then((r) => r.json()).then(setS); }, []);

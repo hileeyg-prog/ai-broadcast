@@ -77,6 +77,7 @@ export interface Job {
   workStarted?: number;
   // 취재 단계 결과(방향 선택 후 웹 검색으로 모은 팩트)
   research?: Fact[];
+  researchFor?: string;
   // 디오 진행 단계(대화 화면에 보여 줌)
   progress?: { label: string; at: number; done?: number; detail?: string }[];
 }
