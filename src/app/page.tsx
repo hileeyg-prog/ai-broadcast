@@ -72,7 +72,8 @@ export default function Home() {
     const u = link.trim(); if (!/^https?:\/\//.test(u)) return setMsg("https:// 로 시작하는 주소를 넣어 주세요.");
     add({ kind: "link", label: linkLabel(u), text: u }); setLink(""); setLinkOpen(false);
   }
-  function pick(it: TrendItem, kind: string) {
+  function pick(it: TrendItem, _kind: string) {
+    const kind = /\/shorts\//.test(it.url) ? "쇼츠" : /youtu\.?be/.test(it.url) ? "유튜브" : "기사";
     const extra = memo.trim() ? `\n\n작가 메모: ${memo.trim()}` : "";
     const m = `오늘의 화제(${kind})에서 고른 자료: ${it.title} (${it.source}${it.views != null ? `, 조회수 ${it.views.toLocaleString("ko-KR")}회` : ""})${extra}`;
     send({ memo: m, links: [it.url], notes: [] });

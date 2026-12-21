@@ -9,6 +9,7 @@ export default function Talk() {
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [memoOpen, setMemoOpen] = useState(false);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   if (loading) return <p>불러오는 중…</p>;
   if (!job) return <Empty />;
@@ -57,11 +58,12 @@ export default function Talk() {
         </div>
       )}
       {working && <Progress job={job} now={now} />}
-      <div className="card" style={{ display: "flex", gap: 8 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={working ? "기다리는 동안 메모 남기기" : "고칠 점을 말해 주세요"} />
-        <button className="btn primary" style={{ width: 90 }} disabled={sending || !text.trim()} onClick={() => send({ text })}>보내기</button>
-      </div>
-      {working && <p className="note">예: “독자는 50대 직장인”, “한국은행 자료를 꼭 넣어 줘”, “제목은 질문형으로”. 다른 화면으로 가셔도 작업은 계속됩니다.</p>}
+      {(!working || memoOpen) && <div className="card" style={{ display: "flex", gap: 8 }}>
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={working ? "다음 단계에 반영할 메모" : "고칠 점을 말해 주세요"} />
+        <button className="btn primary" style={{ width: 90 }} disabled={sending || !text.trim()} onClick={() => { send({ text }); setMemoOpen(false); }}>보내기</button>
+      </div>}
+      {working && !memoOpen && <button className="linkbtn" onClick={() => setMemoOpen(true)}>✏️ 메모 추가 (선택)</button>}
+      {!!job.analyses?.length && <details className="card"><summary className="note">제미나이가 본 영상 요지 (주제가 맞는지 확인)</summary><div style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{job.analyses[job.analyses.length - 1].text.slice(0, 1200)}</div></details>}
       {err && <p className="note" style={{ color: "#C0392B" }}>{err}</p>}
       {!!job.directions?.length && job.chosen == null && !busy && <p className="note">방향을 고르기 전에 의견을 보내면, 디오가 의견을 반영해 방향 3안을 다시 냅니다.</p>}
       {job.outputs && <Link className="btn gold" href="/result">결과 확인하기 →</Link>}
@@ -76,10 +78,16 @@ function Empty() {
 function Progress({ job, now }: { job: NonNullable<ReturnType<typeof useJob>["job"]>; now: number }) {
   const steps = job.progress ?? [];
   const start = steps[0]?.at ?? job.workStarted ?? now;
+  // 예상 시간: 방향 3안 약 2분(영상이 있으면 +1분), 결과물 약 5분 30초.
+  const writing = !!job.directions?.length && job.chosen != null;
+  const expect = writing ? 330_000 : 120_000 + (job.links.some((l) => /youtu/.test(l)) ? 60_000 : 0);
+  const pct = Math.min(95, Math.round(((now - start) / expect) * 100));
+  const left = expect - (now - start);
   const sec = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };
   return (
     <div className="card progress">
-      <p className="note">⏳ 디오 작업 중 · 지금까지 {sec(now - start)}</p>
+      <p className="note">⏳ 디오 작업 중 · 지금까지 {sec(now - start)}{left > 0 ? ` · 약 ${sec(left)} 남음` : " · 거의 다 됐습니다"}</p>
+      <div className="gauge" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + "%" }} /></div>
       {!steps.length && <div className="pstep on">작업을 시작하는 중</div>}
       {steps.map((p, i) => (
         <div key={i} className={"pstep" + (p.done ? " done" : " on")}>
