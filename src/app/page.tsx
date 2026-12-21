@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveDraft, loadDraft, clearDraft } from "@/lib/draftStore";
 import type { InputItem } from "@/lib/types";
+import type { TrendItem } from "@/lib/trends";
+import TodayTrends from "./TodayTrends";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -70,14 +72,19 @@ export default function Home() {
     const u = link.trim(); if (!/^https?:\/\//.test(u)) return setMsg("https:// 로 시작하는 주소를 넣어 주세요.");
     add({ kind: "link", label: linkLabel(u), text: u }); setLink(""); setLinkOpen(false);
   }
-  async function send() {
-    if (!memo.trim() && items.length === 0) return setMsg("글이나 자료를 하나 이상 넣어 주세요.");
+  function pick(it: TrendItem, kind: string) {
+    const extra = memo.trim() ? `\n\n작가 메모: ${memo.trim()}` : "";
+    const m = `오늘의 화제(${kind})에서 고른 자료: ${it.title} (${it.source}${it.views != null ? `, 조회수 ${it.views.toLocaleString("ko-KR")}회` : ""})${extra}`;
+    send({ memo: m, links: [it.url], notes: [] });
+  }
+  async function send(direct?: { memo: string; links: string[]; notes: string[] }) {
+    if (!direct && !memo.trim() && items.length === 0) return setMsg("글이나 자료를 하나 이상 넣어 주세요.");
     setBusy(true); setMsg("");
-    const links = items.filter((i) => i.kind === "link").map((i) => i.text!);
-    const notes = items.filter((i) => i.kind === "text").map((i) => i.text!)
+    const links = direct?.links ?? items.filter((i) => i.kind === "link").map((i) => i.text!);
+    const notes = direct?.notes ?? items.filter((i) => i.kind === "text").map((i) => i.text!)
       .concat(items.filter((i) => ["voice", "photo", "file"].includes(i.kind)).map((i) => `[첨부: ${i.label}]`));
     try {
-      const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ memo, links, notes }) });
+      const r = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ memo: direct?.memo ?? memo, links, notes }) });
       const txt = await r.text();
       let job: { id?: string; error?: string } = {};
       try { job = JSON.parse(txt); } catch { /* 서버가 JSON이 아닌 답을 줌 */ }
@@ -86,7 +93,7 @@ export default function Home() {
         setBusy(false); return;
       }
       localStorage.setItem("currentJob", job.id);
-      await clearDraft();
+      if (!direct) await clearDraft();
       router.push("/talk");
     } catch { setMsg("보내지 못했습니다. 인터넷 연결을 확인해 주세요. 넣은 자료는 그대로 저장되어 있습니다."); }
     setBusy(false);
@@ -132,10 +139,11 @@ export default function Home() {
       <input ref={fileRef} type="file" hidden multiple onChange={(e) => onFiles(e.target.files, "file")} />
 
       {msg && <p role="alert" style={{ color: "var(--red)" }}>{msg}</p>}
-      <button className="btn primary" onClick={send} disabled={busy || !!rec}>{busy ? "디오가 읽는 중…" : "디오에게 맡기기 →"}</button>
+      <button className="btn primary" onClick={() => send()} disabled={busy || !!rec}>{busy ? "디오가 읽는 중…" : "디오에게 맡기기 →"}</button>
       <p className="note" style={{ textAlign: "center" }}>
         {savedAt ? `임시 저장 ${new Date(savedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}` : "자동으로 임시 저장됩니다"} · 승인 전엔 공개되지 않습니다
       </p>
+      <TodayTrends onPick={pick} busy={busy} />
     </>
   );
 }

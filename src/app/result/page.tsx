@@ -2,8 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useJob } from "@/lib/useJob";
+import { ComicA, ComicB } from "./ComicQA";
 
-const TABS = ["인스타", "틱톡", "유튜브", "카톡", "4컷"] as const;
+const TABS = ["인스타", "틱톡", "유튜브", "카톡", "만화"] as const;
 
 export default function Result() {
   const { job, setJob, loading } = useJob();
@@ -81,7 +82,12 @@ export default function Result() {
         {job.status !== "승인 완료" && <p className="note">승인한 뒤에 보낼 수 있습니다.</p>}
       </>}
 
-      {tab === "4컷" && (o.comic?.panels?.length ? <>
+      {tab === "만화" && (o.comic?.steps?.length ? <>
+        <p className="note">A면은 손그림 만화, B면은 내 말로 설명하는 활동지입니다. {o.comic.image ? "" : "그림이 그려지기 전에는 장면 설명(✏️)과 말풍선으로 보여 줍니다."}</p>
+        <ComicA c={o.comic} img={o.comic.image ? `${A}/${o.comic.image}` : undefined} />
+        <ComicB c={o.comic} />
+        <Block title="만화 대본(A면)" text={[o.comic.title.replace(/\\n/g, " "), "[첫 장면] " + o.comic.hero.scene, ...o.comic.hero.lines.map((l) => `${l.who}: ${l.text}`), ...o.comic.steps.flatMap((s, i) => [`\n${i + 1}. ${s.title}`, "그림: " + s.scene, ...s.lines.map((l) => `${l.who}: ${l.text}`)]), "\n핵심 포인트: " + o.comic.points.join(" / "), "쉽게 비유하면: " + o.comic.analogy, "한 줄 정리: " + o.comic.oneLine.replace(/\*\*/g, "")].join("\n")} onCopy={copy} />
+      </> : o.comic?.panels?.length ? <>
         <div className="comic">
           <div className="comic-mast"><span>유량 문명 신문 · 4컷 연재</span><span>{o.comic.episode}</span></div>
           <h2 className="comic-title">{o.comic.series}</h2>
@@ -91,11 +97,8 @@ export default function Result() {
               <p className="comic-scene">🎨 {p.scene}</p>
               {p.lines.map((l, k) => <div key={k} className="comic-bubble"><span>{l.who}</span>{l.text}</div>)}
             </div>))}
-          <div className="comic-foot"><span>다음 화: {o.comic.next}</span><span>교육 목적 · 투자 권유 아님</span></div>
         </div>
-        <Block title="4컷 대본" text={o.comic.panels.map((p, i) => `${i + 1}컷 [${p.caption}]\n그림: ${p.scene}\n` + p.lines.map((l) => `${l.who}: ${l.text}`).join("\n")).join("\n\n")} onCopy={copy} />
-        <p className="note">그림은 지금 대본과 장면 설명으로 나옵니다. 그림 자동 생성은 작업 서버를 붙인 뒤에 켭니다.</p>
-      </> : <p className="note">이 작업에는 4컷 만화가 없습니다. 대화에서 “4컷도 만들어 줘”라고 하시면 디오가 다시 씁니다.</p>)}
+      </> : <p className="note">이 작업에는 만화가 없습니다. 대화에서 “만화도 만들어 줘”라고 하시면 디오가 다시 씁니다.</p>)}
 
       {note && <p role="status">{note}</p>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>

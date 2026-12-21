@@ -81,9 +81,16 @@ export async function makeOutputs(material: string, d: Direction, extra: string)
 "youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란","outline":["대본 개요",...]},
 "kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"},
 "summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."},
-"comic":{"series":"연재 제목(작가 라노벨 세계관이 자료에 있으면 그것)","episode":"제N화","panels":[{"caption":"상황 자막 18자 이내","scene":"그림 설명 한 문장(인물·배경·표정)","lines":[{"who":"인물","text":"말풍선 30자 이내"}]},...정확히 4컷],"next":"다음 화 예고 한 줄"}}
+"comic":{"series":"연재 이름(자료에 작가 연재가 있으면 그것, 없으면 Bitcoin Q&A)","no":"번호 예: 015/100 또는 제2화","title":"질문형 제목 22자 이내, 줄바꿈은 \\n",
+"hero":{"scene":"맨 위 큰 장면 그림 설명(인물·소품·배경)","lines":[{"who":"민준|서연|비트냥|인물명","text":"말풍선 40자 이내"},...3개]},
+"steps":[{"title":"단계 제목 8자 이내","scene":"그림 설명 한 문장","lines":[{"who":"...","text":"말풍선 30자 이내"},...2~3개]},...정확히 5개],
+"points":["핵심 포인트 18자 이내",...3개],"analogy":"쉽게 비유하면? 일상 비유 두 문장","oneLine":"한 줄 정리. 핵심어는 **굵게**",
+"b":{"concepts":[{"name":"개념 8자 이내","desc":"설명 두 줄 이내","icon":"이모지 하나"},...3개],
+"talk":[{"sec":"15초","title":"발표 소제목","note":"한 문장 보충"},{"sec":"30초",...},{"sec":"15초",...}],
+"debate":{"q":"함께 토론할 질문","answer":"참고 답변·이유 두 문장"},
+"reflect":{"blank":"빈칸 두 개(____)가 있는 생각 정리 문장 두 줄, 줄바꿈은 \\n","examples":["생각의 예 1","생각의 예 2"]}}}
 인스타 카드 문구는 첫 줄이 큰 제목, 다음 줄부터 본문이다.
-신문 4컷 만화: 기-승-전-결. 1컷 현실(시사 팩트), 2컷 전환, 3컷 질문이나 반전, 4컷 작가의 철학적 답(주권·참여·문명)으로 웃음 또는 여운. 숫자는 확인된 팩트만. 가격 전망·FOMO 금지.`, 11000);
+교육 만화(A면·B면): 교과서 학습만화처럼 쉽게. 인물은 고정 캐릭터 민준(파란 티 소년), 서연(분홍 옷 소녀), 비트냥(파란 두건에 B 코인을 단 흑백 고양이, 설명 담당)을 쓴다. 단계는 원리 순서대로 ①~⑤, 말풍선은 짧은 구어체, 질문→설명→깨달음 흐름. 결론(한 줄 정리)은 작가 철학(검증·주권·참여)으로 맺는다. 숫자는 확인된 팩트만. 가격 전망·FOMO 금지.`, 14000);
 }
 
 // 검증: 금지 표현과 필수 고지를 기계적으로 확인한다.
@@ -95,6 +102,6 @@ export function checkOutputs(o: Outputs) {
   checks.push({ ok: !all.includes("[확인 필요]"), note: "확인 안 된 수치 없음" });
   checks.push({ ok: !!o.summary && o.summary.stats?.length === 3, note: "카톡 정리 이미지 내용(숫자 3개)" });
   checks.push({ ok: o.instagram.cards.length >= 6 && o.tiktok.scenes.length >= 4, note: "카드 6장 이상, 틱톡 4장면" });
-  checks.push({ ok: (o.comic?.panels?.length ?? 0) === 4, note: "신문 4컷 만화 4컷" });
+  checks.push({ ok: (o.comic?.steps?.length ?? 0) === 5 && (o.comic?.b?.concepts?.length ?? 0) === 3, note: "교육 만화 A면 5단계·B면 개념 3개" });
   return checks;
 }

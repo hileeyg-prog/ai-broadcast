@@ -19,13 +19,28 @@ export interface Outputs {
   youtube: { titles: string[]; description: string; outline: string[] };
   kakao: { post: string; sourceLink?: string };
   summary: Summary;   // 카톡 정리 이미지 1장
-  comic?: Comic;      // 신문 4컷 만화
+  comic?: Comic;      // 교육 만화 A면·B면
 }
+export interface Line { who: string; text: string }
+// 교육 만화 A면·B면 (작가 참고: Bitcoin Q&A 012~014/100 형식)
 export interface Comic {
-  series: string;     // 연재 제목
-  episode: string;    // 예: 제1화
-  panels: { caption: string; scene: string; lines: { who: string; text: string }[] }[]; // 4컷
-  next: string;       // 다음 화 예고
+  series: string;     // 연재 이름 (예: Bitcoin Q&A, 회귀 채굴자)
+  no: string;         // 번호 (예: 012/100, 제1화)
+  title: string;      // 질문형 큰 제목
+  hero: { scene: string; lines: Line[] };                          // 맨 위 큰 장면
+  steps: { title: string; scene: string; lines: Line[] }[];         // ①~⑤
+  points: string[];   // 핵심 포인트 3개
+  analogy: string;    // 쉽게 비유하면?
+  oneLine: string;    // 한 줄 정리 (강조할 말은 **굵게**)
+  b: {
+    concepts: { name: string; desc: string; icon: string }[];      // 핵심 개념 3가지
+    talk: { sec: string; title: string; note: string }[];          // 1분 발표 순서
+    debate: { q: string; answer: string };                         // 함께 토론하기
+    reflect: { blank: string; examples: string[] };                // 나의 생각 정리
+  };
+  image?: string;     // 그려진 A면 그림 파일 이름 (있으면 그림으로 보여 줌)
+  // 예전 4컷 형식
+  episode?: string; panels?: { caption: string; scene: string; lines: Line[] }[]; next?: string;
 }
 export interface Summary {
   kicker: string; tone: "주의" | "기본";
