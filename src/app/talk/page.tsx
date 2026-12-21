@@ -57,19 +57,20 @@ export default function Talk() {
                   ))}
                 </ul>
               )}
+              <span className="dgo">{job.chosen === i ? "✓ 이 방향으로 만드는 중" : "이 방향으로 만들기 →"}</span>
             </button>
           ))}
         </div>
       )}
       {working && <Progress job={job} now={now} />}
       {(!working || memoOpen) && <div className="card" style={{ display: "flex", gap: 8 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={working ? "다음 단계에 반영할 메모" : "고칠 점을 말해 주세요"} />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={working ? "다음 단계에 반영할 메모" : job.directions?.length && job.chosen == null ? "셋 다 아니면, 원하는 방향을 적어 주세요" : "고칠 점을 말해 주세요"} />
         <button className="btn primary" style={{ width: 90 }} disabled={sending || !text.trim()} onClick={() => { send({ text }); setMemoOpen(false); }}>보내기</button>
       </div>}
       {working && !memoOpen && <button className="linkbtn" onClick={() => setMemoOpen(true)}>✏️ 메모 추가 (선택)</button>}
       {!!job.analyses?.length && <details className="card"><summary className="note">제미나이가 본 영상 요지 (주제가 맞는지 확인)</summary><div style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>{job.analyses[job.analyses.length - 1].text.slice(0, 1200)}</div></details>}
       {err && <p className="note" style={{ color: "#C0392B" }}>{err}</p>}
-      {!!job.directions?.length && job.chosen == null && !busy && <p className="note">방향을 고르기 전에 의견을 보내면, 디오가 의견을 반영해 방향 3안을 다시 냅니다.</p>}
+      {!!job.directions?.length && job.chosen == null && !busy && <p className="note">마음에 드는 카드를 누르면 바로 만들기 시작합니다. 아래 칸은 셋 다 아닐 때만 쓰시면 되고, 적어 보내면 디오가 방향 3안을 다시 냅니다.</p>}
       {job.outputs && <Link className="btn gold" href="/result">결과 확인하기 →</Link>}
     </>
   );
