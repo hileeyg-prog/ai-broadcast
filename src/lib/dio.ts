@@ -30,7 +30,7 @@ async function logCost(usage: { input_tokens: number; output_tokens: number }, j
   await insert("costs", { service: "Claude " + MODEL, won, jobId: jobId ?? "" });
   return won;
 }
-export async function askText(prompt: string, maxTokens = 4000, jobId?: string, search = 0): Promise<string> {
+export async function askText(prompt: string, maxTokens = 4000, jobId?: string, search = 0, effort?: "low" | "medium" | "high"): Promise<string> {
   const c = client();
   if (!c) throw new Error("NO_KEY");
   // search > 0이면 Anthropic 서버의 웹 검색 도구를 켠다(검색 1회 약 1.5센트).
@@ -43,8 +43,10 @@ export async function askText(prompt: string, maxTokens = 4000, jobId?: string, 
   const sys = await system();
   let text = "";
   for (let turn = 0; turn < 4; turn++) {
-    const r = await c.messages.create({ model: MODEL, max_tokens: maxTokens, system: sys, messages,
-      ...(tools ? { tools: tools as unknown as Anthropic.ToolUnion[] } : {}) });
+    // 긴 답은 스트리밍으로 받는다(요청 시간 초과 방지). effort를 낮추면 생각 시간이 줄어 빨라진다.
+    const r = await c.messages.stream({ model: MODEL, max_tokens: maxTokens, system: sys, messages,
+      ...(effort ? { output_config: { effort } } : {}),
+      ...(tools ? { tools: tools as unknown as Anthropic.ToolUnion[] } : {}) } as Anthropic.MessageStreamParams).finalMessage();
     await logCost(r.usage, jobId);
     const searches = (r.usage as { server_tool_use?: { web_search_requests?: number } }).server_tool_use?.web_search_requests ?? 0;
     if (searches) await insert("costs", { service: "웹 검색", won: Math.ceil(searches * 15), jobId: jobId ?? "" });
@@ -55,8 +57,8 @@ export async function askText(prompt: string, maxTokens = 4000, jobId?: string, 
   }
   return text;
 }
-async function askJSON<T>(prompt: string, maxTokens = 4000, search = 0): Promise<T> {
-  const text = await askText(prompt + "\n\n마지막 답은 JSON 하나만 출력하라. 설명 문장이나 코드 울타리 없이.", maxTokens, undefined, search);
+async function askJSON<T>(prompt: string, maxTokens = 4000, search = 0, effort?: "low" | "medium" | "high"): Promise<T> {
+  const text = await askText(prompt + "\n\n마지막 답은 JSON 하나만 출력하라. 설명 문장이나 코드 울타리 없이.", maxTokens, undefined, search, effort);
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
 
@@ -73,24 +75,25 @@ claim은 한 줄로 날카롭게, 독자는 구체적으로 쓴다.
 }
 
 export async function makeOutputs(material: string, d: Direction, extra: string): Promise<Outputs> {
-  return askJSON<Outputs>(`자료:\n${material}\n\n선택한 방향: 독자=${d.reader} / 주장=${d.claim} / 제목=${d.title}
-확인된 팩트(이것만 숫자·인용의 근거로 쓰고, 출처를 함께 밝힌다):\n${(d.facts ?? []).map((f) => `- ${f.text} (${f.source}${f.date ? ", " + f.date : ""}${f.url ? ", " + f.url : ""})`).join("\n") || "- 없음: 숫자는 [확인 필요]로 표시"}\n작가 추가 요청: ${extra || "없음"}
-채널별 결과물을 만들어라.
-형식: {"instagram":{"cards":["카드1 문구",...8장],"caption":"..."},
+  // 채널 문안과 교육 만화를 동시에 써서 시간을 절반으로 줄인다(Vercel 5분 한도).
+  const base = `자료:\n${material}\n\n선택한 방향: 독자=${d.reader} / 주장=${d.claim} / 제목=${d.title}
+확인된 팩트(이것만 숫자·인용의 근거로 쓰고, 출처를 함께 밝힌다):\n${(d.facts ?? []).map((f) => `- ${f.text} (${f.source}${f.date ? ", " + f.date : ""}${f.url ? ", " + f.url : ""})`).join("\n") || "- 없음: 숫자는 [확인 필요]로 표시"}\n작가 추가 요청: ${extra || "없음"}`;
+  const [ch, cm] = await Promise.all([
+    askJSON<Omit<Outputs, "comic">>(base + `\n채널별 결과물을 만들어라.\n형식: {"instagram":{"cards":["카드1 문구",...8장],"caption":"..."},
 "tiktok":{"scenes":["장면1 자막(훅)",...정확히 5개: 1 훅·2 문제·3 팩트·4 반전·5 작가 결론],"script":"50초 대본(장면 순서대로)","post":"게시글"},
 "youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란(챕터 시간표 포함)","outline":["00:00 챕터 제목 — 이 구간에서 할 말 한 문장",...6~8개, 8~12분 본편 기준]},
 "kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"},
-"summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."},
-"comic":{"series":"연재 이름(자료에 작가 연재가 있으면 그것, 없으면 Bitcoin Q&A)","no":"번호 예: 015/100 또는 제2화","title":"질문형 제목 22자 이내, 줄바꿈은 \\n",
+"summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."}}\n인스타 카드 문구는 첫 줄이 큰 제목, 다음 줄부터 본문이다.`, 9000, 0, "medium"),
+    askJSON<{ comic: Outputs["comic"] }>(base + `\n교육 만화 대본을 만들어라.\n형식: {"comic":{"series":"연재 이름(자료에 작가 연재가 있으면 그것, 없으면 Bitcoin Q&A)","no":"번호 예: 015/100 또는 제2화","title":"질문형 제목 22자 이내, 줄바꿈은 \\n",
 "hero":{"scene":"맨 위 큰 장면 그림 설명(인물·소품·배경)","lines":[{"who":"민준|서연|비트냥|인물명","text":"말풍선 40자 이내"},...3개]},
 "steps":[{"title":"단계 제목 10자 이내","scene":"그림 설명 한 문장","diagram":"컷 가운데 넣을 모식도 한 줄(예: 해시 ≤ 목표값, 입력A→해시). 없으면 빈칸","lines":[{"who":"비트냥","text":"설명 말풍선 25자 이내"},{"who":"민준 또는 서연","text":"질문이나 깨달음 말풍선 20자 이내"}]},...정확히 4개],
 "points":["핵심 포인트 18자 이내",...3개],"analogy":"쉽게 비유하면? 일상 비유 두 문장","oneLine":"한 줄 정리. 핵심어는 **굵게**",
 "b":{"concepts":[{"name":"개념 8자 이내","desc":"설명 두 줄 이내","icon":"이모지 하나"},...3개],
 "talk":[{"sec":"15초","title":"발표 소제목","note":"한 문장 보충"},{"sec":"30초",...},{"sec":"15초",...}],
 "debate":{"q":"함께 토론할 질문","answer":"참고 답변·이유 두 문장"},
-"reflect":{"blank":"빈칸 두 개(____)가 있는 생각 정리 문장 두 줄, 줄바꿈은 \\n","examples":["생각의 예 1","생각의 예 2"]}}}
-인스타 카드 문구는 첫 줄이 큰 제목, 다음 줄부터 본문이다.
-교육 만화(A면·B면): 교과서 학습만화처럼 쉽게. 인물은 고정 캐릭터 민준(파란 티 소년), 서연(분홍 옷 소녀), 비트냥(파란 두건에 B 코인을 단 흑백 고양이, 설명 담당)을 쓴다. 단계는 원리 순서대로 ①~④(2×2 컷), 각 컷은 비트냥의 설명 한 마디와 아이의 질문 또는 깨달음 한 마디(흔한 오해를 바로잡는 "~는 아니네" 형식 권장), 가운데 모식도. 한 줄 정리는 "~는 ~이며, ~는 아닙니다"처럼 오해를 짚는다. 결론(한 줄 정리)은 작가 철학(검증·주권·참여)으로 맺는다. 숫자는 확인된 팩트만. 가격 전망·FOMO 금지.`, 14000);
+"reflect":{"blank":"빈칸 두 개(____)가 있는 생각 정리 문장 두 줄, 줄바꿈은 \\n","examples":["생각의 예 1","생각의 예 2"]}}}\n교육 만화(A면·B면): 교과서 학습만화처럼 쉽게. 인물은 고정 캐릭터 민준(파란 티 소년), 서연(분홍 옷 소녀), 비트냥(파란 두건에 B 코인을 단 흑백 고양이, 설명 담당)을 쓴다. 단계는 원리 순서대로 ①~④(2×2 컷), 각 컷은 비트냥의 설명 한 마디와 아이의 질문 또는 깨달음 한 마디(흔한 오해를 바로잡는 "~는 아니네" 형식 권장), 가운데 모식도. 한 줄 정리는 "~는 ~이며, ~는 아닙니다"처럼 오해를 짚는다. 결론(한 줄 정리)은 작가 철학(검증·주권·참여)으로 맺는다. 숫자는 확인된 팩트만. 가격 전망·FOMO 금지.`, 6000, 0, "medium"),
+  ]);
+  return { ...ch, comic: cm.comic } as Outputs;
 }
 
 // 검증: 금지 표현과 필수 고지를 기계적으로 확인한다.
