@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useJob } from "@/lib/useJob";
 import { ComicA, ComicB } from "./ComicQA";
+import { comicPrompt } from "@/lib/comicPrompt";
 
 const TABS = ["인스타", "틱톡", "유튜브", "카톡", "만화"] as const;
 
@@ -17,6 +18,14 @@ export default function Result() {
   const copy = async (t: string) => { await navigator.clipboard.writeText(t); setNote("복사했습니다"); setTimeout(() => setNote(""), 1500); };
   const kakaoText = o.kakao.post + (o.kakao.sourceLink && !o.kakao.post.includes(o.kakao.sourceLink) ? `\n\n▶ 원 영상: ${o.kakao.sourceLink}` : "");
 
+  async function uploadComic(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]; if (!f) return;
+    setNote("그림을 올리는 중…");
+    const fd = new FormData(); fd.append("file", f);
+    const r = await fetch(`/api/jobs/${job!.id}/comic-image`, { method: "POST", body: fd });
+    if (r.ok) { setJob(await r.json()); setNote("그림을 넣었습니다"); } else setNote((await r.json().catch(() => ({}))).error ?? "올리지 못했습니다");
+    setTimeout(() => setNote(""), 2500);
+  }
   async function approve() {
     const r = await fetch(`/api/jobs/${job!.id}/approve`, { method: "POST" });
     if (r.ok) setJob(await r.json());
@@ -83,8 +92,16 @@ export default function Result() {
       </>}
 
       {tab === "만화" && (o.comic?.steps?.length ? <>
-        <p className="note">A면은 손그림 만화, B면은 내 말로 설명하는 활동지입니다. {o.comic.image ? "" : "그림이 그려지기 전에는 장면 설명(✏️)과 말풍선으로 보여 줍니다."}</p>
-        <ComicA c={o.comic} img={o.comic.image ? `${A}/${o.comic.image}` : undefined} />
+        <div className="draw-box">
+          <b>🎨 A면 그림 그리기 (챗GPT·제미나이)</b>
+          <ol>
+            <li><button className="sbtn" onClick={() => copy(comicPrompt(o.comic!))}>① 그림 프롬프트 복사</button></li>
+            <li>② <a href="https://chatgpt.com/" target="_blank" rel="noreferrer">챗GPT</a> 또는 <a href="https://gemini.google.com/app" target="_blank" rel="noreferrer">제미나이</a>에 붙여 넣고 그림을 받아 저장</li>
+            <li><label className="sbtn">③ 그린 그림 올리기<input type="file" accept="image/*" hidden onChange={uploadComic} /></label></li>
+          </ol>
+          <p className="note">{o.comic.image ? "올린 그림이 A면에 들어갔습니다. 다시 올리면 바뀝니다." : "그림을 올리기 전에는 아래처럼 장면 설명(✏️)과 말풍선으로 보여 줍니다."}</p>
+        </div>
+        <ComicA c={o.comic} img={o.comic.image ? `/api/jobs/${job.id}/${o.comic.image}` : undefined} />
         <ComicB c={o.comic} />
         <Block title="만화 대본(A면)" text={[o.comic.title.replace(/\\n/g, " "), "[첫 장면] " + o.comic.hero.scene, ...o.comic.hero.lines.map((l) => `${l.who}: ${l.text}`), ...o.comic.steps.flatMap((s, i) => [`\n${i + 1}. ${s.title}`, "그림: " + s.scene, ...s.lines.map((l) => `${l.who}: ${l.text}`)]), "\n핵심 포인트: " + o.comic.points.join(" / "), "쉽게 비유하면: " + o.comic.analogy, "한 줄 정리: " + o.comic.oneLine.replace(/\*\*/g, "")].join("\n")} onCopy={copy} />
       </> : o.comic?.panels?.length ? <>

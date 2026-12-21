@@ -4,7 +4,7 @@ export const C = { navy: "#0B1730", blue: "#1F5FD6", gold: "#F0C35A", dgold: "#9
 export const esc = (s: string) => (s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const br = (s: string) => esc(s).replace(/\\n|\n/g, "<br>");
 const shell = (w: number, h: number, body: string) =>
-  `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>body{margin:0}*{box-sizing:border-box}</style></head><body><div style="width:${w}px;height:${h}px;overflow:hidden;font-family:'Noto Sans KR',sans-serif">${body}</div></body></html>`;
+  `<!doctype html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=block"><style>body{margin:0}*{box-sizing:border-box}</style></head><body><div style="width:${w}px;height:${h}px;overflow:hidden;font-family:'Noto Sans KR',sans-serif">${body}</div></body></html>`;
 const FOOT = "유량작가 · 처음 만난 비트코인 &amp; AI";
 
 export function summaryHTML(s: Summary) {

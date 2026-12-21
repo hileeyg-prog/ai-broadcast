@@ -25,3 +25,14 @@ export async function listJobs(): Promise<Job[]> {
     return (js as Job[]).sort((a, b) => b.createdAt - a.createdAt);
   } catch { return []; }
 }
+// 작가가 방송국 '지난 작업'에서 지운다. 만화 그림 파일도 함께 지운다.
+export async function deleteJob(id: string) {
+  if (!/^[a-z0-9-]+$/i.test(id)) return;
+  const d = db();
+  if (d) {
+    const { error } = await d.from("jobs").delete().eq("id", id); if (error) throw error;
+    await d.storage.from("comics").remove([id]).catch(() => null);
+    return;
+  }
+  await fs.rm(path.join(DIR, id + ".json"), { force: true });
+}

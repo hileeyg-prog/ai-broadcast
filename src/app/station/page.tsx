@@ -9,6 +9,13 @@ export default function Station() {
   const [dio, setDio] = useState<boolean | null>(null);
   const [series, setSeries] = useState<{ id: string; name: string; total: number; done: number }[]>([]);
   const router = useRouter();
+  const [ask, setAsk] = useState<string | null>(null);
+  async function del(id: string) {
+    const r = await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+    if (!r.ok) { alert((await r.json().catch(() => ({}))).error ?? "지우지 못했습니다"); return; }
+    setJobs((js) => js.filter((j) => j.id !== id)); setAsk(null);
+    if (localStorage.getItem("currentJob") === id) localStorage.removeItem("currentJob");
+  }
   useEffect(() => {
     fetch("/api/jobs").then((r) => r.json()).then((d) => { setJobs(d.jobs); setDio(d.dio); });
     fetch("/api/admin/overview").then((r) => r.json()).then((o) => setSeries(o.series));
@@ -39,10 +46,15 @@ export default function Station() {
       <h2 style={{ fontSize: 20 }}>지난 작업</h2>
       {jobs.length === 0 && <p className="note">아직 작업이 없습니다.</p>}
       {jobs.map((j) => (
-        <button key={j.id} className="opt" onClick={() => { localStorage.setItem("currentJob", j.id); router.push(j.outputs ? "/result" : "/talk"); }}>
-          <span className="status">{j.status}</span> <span className="note">{new Date(j.createdAt).toLocaleDateString("ko-KR")}</span><br />
-          <b>{j.directions?.[j.chosen ?? 0]?.title || j.memo.slice(0, 40) || "제목 없음"}</b>
-        </button>
+        <div key={j.id} className="job-row">
+          <button className="opt" onClick={() => { localStorage.setItem("currentJob", j.id); router.push(j.outputs ? "/result" : "/talk"); }}>
+            <span className="status">{j.status}</span> <span className="note">{new Date(j.createdAt).toLocaleDateString("ko-KR")}</span><br />
+            <b>{j.directions?.[j.chosen ?? 0]?.title || j.memo.slice(0, 40) || "제목 없음"}</b>
+          </button>
+          {ask === j.id
+            ? <div className="del-ask">이 작업을 지울까요? 되살릴 수 없습니다. <button className="sbtn danger" onClick={() => del(j.id)}>지우기</button> <button className="sbtn" onClick={() => setAsk(null)}>취소</button></div>
+            : <button className="del-btn" aria-label="이 작업 지우기" onClick={() => setAsk(j.id)}>🗑 지우기</button>}
+        </div>
       ))}
     </>
   );
