@@ -1,5 +1,5 @@
 import { saveJob as rawSave, getJob } from "./jobStore";
-import { proposeDirections, makeOutputs, checkOutputs, research, reviewOutputs } from "./dio";
+import { proposeDirections, makeOutputs, checkOutputs, research, reviewOutputs, scoutFacts } from "./dio";
 import { enrichMaterial } from "./enrich";
 import type { Job } from "./types";
 
@@ -40,10 +40,16 @@ export async function runDirections(job: Job, notes: string[] = [], feedback = "
   job.progress = [];
   try {
     await step(job, "자료 읽기", [job.memo.slice(0, 60), ...job.links.slice(0, 2)].filter(Boolean).join(" · "));
-    const material = await enrichMaterial(job, notes, (l, d) => step(job, l, d));
+    // 제미나이가 영상을 보는 동안 디오는 제목·설명란으로 먼저 웹 검색을 한다(동시 진행).
+    const quick = await enrichMaterial(job, notes, undefined, { gemini: false });
+    await step(job, "웹 검색으로 최신 보도·공식 자료 찾기", "보통 30~50초");
+    const [material, scouted] = await Promise.all([
+      enrichMaterial(job, notes, (l, d) => step(job, l, d)),
+      scoutFacts(quick).catch((e) => { console.error("scout", e); return []; }),
+    ]);
     const seen = job.analyses?.[job.analyses.length - 1];
-    await step(job, "웹 검색으로 최신 보도·공식 자료 확인, 방향 3안 정리", seen ? "영상 요지: " + seen.text.replace(/\s+/g, " ").slice(0, 160) + "…" : "보통 40초~1분 30초");
-    const r = await proposeDirections(material, feedback || authorNotes(job));
+    await step(job, "방향 3안 정리", (seen ? "영상 요지: " + seen.text.replace(/\s+/g, " ").slice(0, 120) + "… / " : "") + `웹 검색 팩트 ${scouted.length}개 확보, 보통 20~40초`);
+    const r = await proposeDirections(material, feedback || authorNotes(job), scouted);
     finishSteps(job);
     job.directions = r.directions; job.chosen = undefined; job.status = "제작 중";
     const fail = job.analysisErrors?.length ? `(제미나이 영상 분석 실패: ${job.analysisErrors.join(" / ").slice(0, 200)})\n` : "";

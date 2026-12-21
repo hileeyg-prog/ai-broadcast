@@ -62,8 +62,9 @@ async function askJSON<T>(prompt: string, maxTokens = 4000, search = 0, effort?:
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
 
-export async function proposeDirections(material: string, feedback = ""): Promise<{ summary: string; directions: Direction[] }> {
-  return askJSON(`작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}주제의 기준: 작가가 고른 자료의 제목과 '유튜브 공식 정보'가 이 작업의 주제다. 제미나이 정리나 검색 결과가 이 제목과 다른 주제를 말하면 그것을 따르지 말고, 제목의 주제로 방향을 잡은 뒤 요약에 '영상 분석이 제목과 달랐다'고 한 줄 밝힌다.
+export async function proposeDirections(material: string, feedback = "", scouted?: Fact[]): Promise<{ summary: string; directions: Direction[] }> {
+  const pre = scouted?.length ? `디오가 방금 웹 검색으로 확인한 팩트(이것으로 충분하면 다시 검색하지 말고 바로 방향을 잡아라):\n${factList(scouted)}\n\n` : "";
+  return askJSON(pre + `작가가 넣은 자료:\n${material}\n\n${feedback ? `작가가 앞선 방향안에 준 의견(반드시 반영):\n${feedback}\n\n` : ""}주제의 기준: 작가가 고른 자료의 제목과 '유튜브 공식 정보'가 이 작업의 주제다. 제미나이 정리나 검색 결과가 이 제목과 다른 주제를 말하면 그것을 따르지 말고, 제목의 주제로 방향을 잡은 뒤 요약에 '영상 분석이 제목과 달랐다'고 한 줄 밝힌다.
 먼저 자료에 링크가 있으면 web_fetch로 그 페이지를 읽어 제목·채널·날짜·설명을 확인하고(유튜브는 제목과 설명란), 웹 검색으로 같은 주제의 최신 보도와 공식 자료를 확인하라.
 링크를 끝내 읽지 못해도 '가안'이라고 쓰지 말고, 검색으로 확인한 시사 사실로 방향을 확정하라. 못 읽은 부분만 요약에 한 줄로 밝힌다.
 그다음 자료 요지를 2문장으로 요약하라. 영상·기사 자료라면 첫 문장은 '이 영상(기사)은 ~라고 말한다'로, 자료가 실제로 하는 주장을 그대로 옮긴다.
@@ -77,7 +78,15 @@ claim은 한 줄로 날카롭게, 독자는 구체적으로 쓴다.
 - 각 방향마다 제목 초안 3개를 속으로 쓰고 1~10점으로 매겨 가장 높은 것만 title에 쓴다(9점 미만이면 다시 쓴다). 기준: 읽자마자 '어? 진짜?' 하는 궁금증, 구체적 숫자나 이름, 예상을 뒤집는 대비, 짧고 리듬감 있게.
 - hook은 제목 아래 부제다. 25~40자. 제목이 연 궁금증을 한 번 더 조이되 답은 주지 않는다. 팩트의 숫자·인용·고유명사를 하나 넣는다. 예: "노벨상 수학자가 30년 전 남긴 강연 하나가, 지금 비트코인 백서와 겹친다".
 - 평범한 설명형 부제("~를 알아본다", "~의 의미")는 금지.
-형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"후킹 제목","hook":"후킹 부제 25~40자","facts":[{"text":"팩트 한 문장(숫자·인용 포함)","source":"기관 또는 매체","date":"YYYY-MM-DD","url":"https://..."}]}]}`, 6000, 5, "low");
+형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"후킹 제목","hook":"후킹 부제 25~40자","facts":[{"text":"팩트 한 문장(숫자·인용 포함)","source":"기관 또는 매체","date":"YYYY-MM-DD","url":"https://..."}]}]}`, 6000, scouted?.length ? 2 : 5, "low");
+}
+
+// 빠른 사전 검색: 제미나이가 영상을 보는 동안, 제목·설명란을 단서로 최신 보도·공식 자료를 먼저 찾는다.
+export async function scoutFacts(material: string): Promise<Fact[]> {
+  const r = await askJSON<{ facts: Fact[] }>(`자료:\n${material}\n\n이 자료(특히 영상·기사 제목과 설명란)의 주제로 웹 검색을 해서, 방향을 잡는 데 쓸 팩트 6~8개를 빠르게 모아라.
+숫자·기관 발표·직접 인용·언론 보도를 섞고, 국내·해외 출처를 함께. 검색으로 확인한 것만, 출처·날짜·주소를 단다. 가격 전망은 넣지 않는다.
+형식: {"facts":[{"kind":"숫자|인용|발표|보도","text":"팩트 한 문장","source":"매체·기관명","date":"YYYY-MM-DD","url":"https://..."}]}`, 3500, 4, "low");
+  return (r.facts ?? []).filter((f) => f.text && f.source).slice(0, 8);
 }
 
 // 취재: 고른 방향으로 웹 검색을 여러 번 해서 근거(숫자·인용·기관 발표·언론 보도) 8~12개를 모은다.

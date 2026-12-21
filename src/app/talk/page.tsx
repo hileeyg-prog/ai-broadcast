@@ -83,9 +83,9 @@ function Empty() {
 function Progress({ job, now }: { job: NonNullable<ReturnType<typeof useJob>["job"]>; now: number }) {
   const steps = job.progress ?? [];
   const start = steps[0]?.at ?? job.workStarted ?? now;
-  // 예상 시간: 방향 3안 약 2분(영상이 있으면 +1분), 결과물 약 5분 30초.
+  // 예상 시간: 방향 3안 약 1분 15초(영상이 있으면 약 1분 50초), 결과물 약 5분 30초.
   const writing = !!job.directions?.length && job.chosen != null;
-  const expect = writing ? 330_000 : 120_000 + (job.links.some((l) => /youtu/.test(l)) ? 60_000 : 0);
+  const expect = writing ? 330_000 : 75_000 + (job.links.some((l) => /youtu/.test(l)) ? 35_000 : 0);
   const pct = Math.min(95, Math.round(((now - start) / expect) * 100));
   const left = expect - (now - start);
   const sec = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };

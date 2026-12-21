@@ -52,14 +52,17 @@ export async function analyzeYouTube(url: string): Promise<string> {
   }
   throw last;
 }
+let thinkingOk = true; // 생각을 짧게(thinkingLevel low). 모델이 거부하면 다음부터 빼고 보낸다.
 async function analyzeOnce(url: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("NO_GEMINI_KEY");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ parts: [{ file_data: { file_uri: canonical(url) } }, { text: PROMPT }] }], generationConfig: { mediaResolution: "MEDIA_RESOLUTION_LOW" } }),
+    body: JSON.stringify({ contents: [{ parts: [{ file_data: { file_uri: canonical(url) } }, { text: PROMPT }] }], generationConfig: { mediaResolution: "MEDIA_RESOLUTION_LOW", ...(thinkingOk ? { thinkingConfig: { thinkingLevel: "low" } } : {}) } }),
   });
+  let r = await call();
+  if (r.status === 400 && thinkingOk) { thinkingOk = false; r = await call(); }
   const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string } };
   if (!r.ok) throw new Error("제미나이 오류(" + r.status + "): " + (j.error?.message ?? "").toString().slice(0, 200));
   const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
