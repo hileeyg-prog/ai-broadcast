@@ -58,6 +58,8 @@ export default function Result() {
       {tab === "인스타" && <>
         <div className="strip">{o.instagram.cards.map((_, i) => <img key={i} loading="lazy" src={`${A}/card-${i + 1}.png`} alt={`인스타 카드 ${i + 1}`} />)}</div>
         <a className="note" href={`${A}/card-1.png`} download>카드는 길게 눌러 저장하세요</a>
+        <p className="note" style={{ marginTop: 14 }}>🎞 릴스용 움직이는 영상(카드 {o.instagram.cards.length}장, 장당 4초). 처음 열 때 1~2분 걸립니다.</p>
+        <video className="vid" controls playsInline preload="none" poster={`${A}/card-1.png`} src={`${A}/reels.mp4`} />
         <Block title="캡션" text={o.instagram.caption} onCopy={copy} />
       </>}
       {tab === "틱톡" && <>
@@ -75,11 +77,15 @@ export default function Result() {
               </select>
             </div>))}
         </div>
+        <p className="note" style={{ marginTop: 14 }}>🎬 움직이는 세로 영상. 처음 열 때 1~2분 걸립니다. 음성은 그림·목소리 AI를 연결하면 들어갑니다.</p>
         <video className="vid" controls playsInline preload="none" poster={`${A}/scene-1.png`} src={`${A}/short.mp4`} />
         <Block title="대본" text={o.tiktok.script} onCopy={copy} />
         <Block title="게시글" text={o.tiktok.post} onCopy={copy} />
       </>}
       {tab === "유튜브" && <>
+        <p className="note">▶️ 가로(16:9) 챕터 요약 영상. 챕터마다 7초이고, 처음 열 때 1~2분 걸립니다. 본편은 작가님 육성을 얹어 쓰시면 됩니다.</p>
+        <video className="vid wide" controls playsInline preload="none" poster={`${A}/yt-1.png`} src={`${A}/youtube.mp4`} />
+        <div className="strip wide">{o.youtube.outline.slice(0, 9).map((_, i) => <img key={i} loading="lazy" src={`${A}/yt-${i + 1}.png`} alt={`유튜브 챕터 ${i + 1}`} />)}</div>
         <Block title="제목 3안" text={o.youtube.titles.map((t, i) => `${i + 1}. ${t}`).join("\n")} onCopy={copy} />
         <Block title="설명란" text={o.youtube.description} onCopy={copy} />
         <Block title="대본 개요" text={o.youtube.outline.map((t) => "-. " + t).join("\n")} onCopy={copy} />
