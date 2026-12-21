@@ -1,7 +1,7 @@
 import type { Comic, Line } from "@/lib/types";
 
 const NUM = ["①", "②", "③", "④", "⑤"];
-const STEP_BG = ["#FFF6C9", "#FFE3EC", "#E3F4FF", "#EAF7DF", "#F1E7FF"];
+const STEP_BG = ["#EAF4FD", "#EAF4FD", "#EAF4FD", "#EAF4FD", "#EAF4FD"];
 
 // **굵게** 표시를 빨간 강조로 바꾼다
 function Em({ t }: { t: string }) {
@@ -27,6 +27,7 @@ export function ComicA({ c, img }: { c: Comic; img?: string }) {
           <div key={i} className="qa-step" style={{ background: STEP_BG[i] }}>
             <h3><span>{NUM[i]}</span>{s.title}</h3>
             <p className="qa-scene">✏️ {s.scene}</p>
+            {s.diagram && <div className="qa-diagram"><span>모식도</span>{s.diagram}</div>}
             <Bubbles lines={s.lines} />
           </div>
         ))}

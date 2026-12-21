@@ -28,7 +28,7 @@ export interface Comic {
   no: string;         // 번호 (예: 012/100, 제1화)
   title: string;      // 질문형 큰 제목
   hero: { scene: string; lines: Line[] };                          // 맨 위 큰 장면
-  steps: { title: string; scene: string; lines: Line[] }[];         // ①~⑤
+  steps: { title: string; scene: string; diagram?: string; lines: Line[] }[]; // ①~④ (2×2 컷)
   points: string[];   // 핵심 포인트 3개
   analogy: string;    // 쉽게 비유하면?
   oneLine: string;    // 한 줄 정리 (강조할 말은 **굵게**)
