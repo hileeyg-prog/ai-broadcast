@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useJob } from "@/lib/useJob";
 
@@ -8,6 +8,8 @@ export default function Talk() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   if (loading) return <p>불러오는 중…</p>;
   if (!job) return <Empty />;
   const busy = sending || working;
@@ -49,11 +51,12 @@ export default function Talk() {
           ))}
         </div>
       )}
+      {working && <Progress job={job} now={now} />}
       <div className="card" style={{ display: "flex", gap: 8 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="고칠 점을 말해 주세요" />
-        <button className="btn primary" style={{ width: 90 }} disabled={busy || !text.trim()} onClick={() => send({ text })}>보내기</button>
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={working ? "기다리는 동안 메모 남기기" : "고칠 점을 말해 주세요"} />
+        <button className="btn primary" style={{ width: 90 }} disabled={sending || !text.trim()} onClick={() => send({ text })}>보내기</button>
       </div>
-      {busy && <p className="note working">⏳ 디오가 {job.working ?? "작업"}입니다. 끝나면 이 화면에 저절로 나타나요. 그동안 결과 확인·방송국 화면을 보셔도 됩니다.</p>}
+      {working && <p className="note">예: “독자는 50대 직장인”, “한국은행 자료를 꼭 넣어 줘”, “제목은 질문형으로”. 다른 화면으로 가셔도 작업은 계속됩니다.</p>}
       {err && <p className="note" style={{ color: "#C0392B" }}>{err}</p>}
       {!!job.directions?.length && job.chosen == null && !busy && <p className="note">방향을 고르기 전에 의견을 보내면, 디오가 의견을 반영해 방향 3안을 다시 냅니다.</p>}
       {job.outputs && <Link className="btn gold" href="/result">결과 확인하기 →</Link>}
@@ -62,4 +65,23 @@ export default function Talk() {
 }
 function Empty() {
   return <><h1>디오와 대화하기</h1><p className="sub">아직 맡긴 작업이 없습니다.</p><Link className="btn primary" href="/">자료 넣으러 가기</Link></>;
+}
+
+// 디오가 지금 무엇을 하는지: 단계마다 걸린 시간과 중간에 찾은 것을 보여 준다.
+function Progress({ job, now }: { job: NonNullable<ReturnType<typeof useJob>["job"]>; now: number }) {
+  const steps = job.progress ?? [];
+  const start = steps[0]?.at ?? job.workStarted ?? now;
+  const sec = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`; };
+  return (
+    <div className="card progress">
+      <p className="note">⏳ 디오 작업 중 · 지금까지 {sec(now - start)}</p>
+      {!steps.length && <div className="pstep on">작업을 시작하는 중</div>}
+      {steps.map((p, i) => (
+        <div key={i} className={"pstep" + (p.done ? " done" : " on")}>
+          <div>{p.done ? "✓" : "◐"} {p.label} <span className="note">{sec((p.done ?? now) - p.at)}</span></div>
+          {p.detail && <div className="note pdetail">{p.detail}</div>}
+        </div>
+      ))}
+    </div>
+  );
 }

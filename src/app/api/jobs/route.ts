@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const job: Job = {
     id: crypto.randomUUID(), status: "접수", createdAt: Date.now(),
     memo: (body.memo || "").slice(0, 20000), links: (body.links || []).slice(0, 10),
-    messages: [{ from: "디오", text: "자료를 받았습니다. 링크와 영상을 읽고 웹에서 팩트를 찾는 중입니다(1~2분). 그동안 다른 화면을 보셔도 됩니다.", at: Date.now() }],
+    messages: [{ from: "디오", text: "자료를 받았습니다. 링크와 영상을 읽고 웹에서 팩트를 찾는 중입니다. 진행 상황은 아래에 보이고, 기다리는 동안 메모를 남기시면 반영합니다.", at: Date.now() }],
     costWon: 0, working: "방향 잡는 중", workStarted: Date.now(),
   };
   try { await saveJob(job); }

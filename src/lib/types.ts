@@ -77,6 +77,8 @@ export interface Job {
   workStarted?: number;
   // 취재 단계 결과(방향 선택 후 웹 검색으로 모은 팩트)
   research?: Fact[];
+  // 디오 진행 단계(대화 화면에 보여 줌)
+  progress?: { label: string; at: number; done?: number; detail?: string }[];
 }
 
 // 장면별 목소리: 작가 육성(녹음에서 잘라 씀) 또는 AI 음성(작가 목소리 복제). AI가 하나라도 있으면 "AI 음성 포함" 표기.

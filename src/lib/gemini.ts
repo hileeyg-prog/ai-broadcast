@@ -45,7 +45,7 @@ async function analyzeOnce(url: string): Promise<string> {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ parts: [{ file_data: { file_uri: canonical(url) } }, { text: PROMPT }] }] }),
+    body: JSON.stringify({ contents: [{ parts: [{ file_data: { file_uri: canonical(url) } }, { text: PROMPT }] }], generationConfig: { mediaResolution: "MEDIA_RESOLUTION_LOW" } }),
   });
   const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string } };
   if (!r.ok) throw new Error("제미나이 오류(" + r.status + "): " + (j.error?.message ?? "").toString().slice(0, 200));

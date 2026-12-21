@@ -71,7 +71,7 @@ export async function proposeDirections(material: string, feedback = ""): Promis
 제목은 반드시 후킹한다: 22자 이내, 첫 3글자에 시선을 잡는다. 세 안은 서로 다른 기법을 쓴다 — ①구체적 숫자 ②뜻밖의 반전·대비 ③독자에게 직접 묻는 질문. 팩트의 숫자나 인용을 제목에 끌어온다.
 밋밋한 교훈형("~해야 한다", "~를 보자")과 추상어만 있는 제목은 금지. 다만 과장·공포 조장·가격 전망·매수 유도는 쓰지 않는다(FOMO 금지).
 claim은 한 줄로 날카롭게, 독자는 구체적으로 쓴다.
-형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"제목","facts":[{"text":"팩트 한 문장(숫자·인용 포함)","source":"기관 또는 매체","date":"YYYY-MM-DD","url":"https://..."}]}]}`, 6000, 6);
+형식: {"summary":"...","directions":[{"reader":"누구에게","claim":"핵심 주장 한 줄","title":"제목","facts":[{"text":"팩트 한 문장(숫자·인용 포함)","source":"기관 또는 매체","date":"YYYY-MM-DD","url":"https://..."}]}]}`, 6000, 5, "low");
 }
 
 // 취재: 고른 방향으로 웹 검색을 여러 번 해서 근거(숫자·인용·기관 발표·언론 보도) 8~12개를 모은다.
