@@ -11,17 +11,21 @@ export interface InputItem {
 }
 export type JobStatus =
   | "접수" | "제작 중" | "검증 중" | "승인 대기" | "승인 완료" | "예약 확인" | "발행 확인";
-export interface Fact { text: string; source: string; url?: string; date?: string; }
+export interface Fact { text: string; source: string; url?: string; date?: string; kind?: string; }
 export interface Direction { reader: string; claim: string; title: string; facts?: Fact[]; }
 // 시각화 카드 한 장(인스타 카드·틱톡 장면·유튜브 챕터 공용)
 export type VisualKind = "cover" | "number" | "bars" | "compare" | "flow" | "check" | "timeline" | "quote" | "end";
 export interface VisualItem { label: string; value?: string; note?: string; bad?: boolean }
 export interface Visual { kind: VisualKind; title: string; text?: string; big?: string; unit?: string; icon?: string; items?: VisualItem[]; source?: string }
 export interface Outputs {
-  instagram: { cards: string[]; caption: string; visuals?: Visual[] };
-  tiktok: { scenes: string[]; script: string; post: string; voice?: VoiceSrc[]; visuals?: Visual[] };
+  instagram: { cards: string[]; caption: string; visuals?: Visual[]; titles?: string[] };
+  tiktok: { scenes: string[]; script: string; post: string; hooks?: string[]; voice?: VoiceSrc[]; visuals?: Visual[] };
   youtube: { titles: string[]; description: string; outline: string[]; slides?: Visual[] };
-  kakao: { post: string; sourceLink?: string };
+  kakao: { post: string; sourceLink?: string; title?: string };
+  // 취재 단계에서 모은 근거(결과 화면 '근거' 탭)
+  sources?: Fact[];
+  // 검수 메모
+  review?: { score: number; notes: string[] };
   summary: Summary;   // 카톡 정리 이미지 1장
   comic?: Comic;      // 교육 만화 A면·B면
 }
@@ -71,6 +75,8 @@ export interface Job {
   analysisErrors?: string[];
   working?: string;
   workStarted?: number;
+  // 취재 단계 결과(방향 선택 후 웹 검색으로 모은 팩트)
+  research?: Fact[];
 }
 
 // 장면별 목소리: 작가 육성(녹음에서 잘라 씀) 또는 AI 음성(작가 목소리 복제). AI가 하나라도 있으면 "AI 음성 포함" 표기.

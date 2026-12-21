@@ -13,7 +13,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (typeof chosen === "number") job.chosen = chosen;
   const hasDir = !!job.directions?.[job.chosen ?? -1];
   if (!hasDir && !text) return NextResponse.json(job);
-  job.working = hasDir ? "채널별 문안 쓰는 중" : "방향 다시 잡는 중";
+  job.working = hasDir ? "취재 중(웹 검색으로 근거 모으기)" : "방향 다시 잡는 중";
   job.workStarted = Date.now();
   if (hasDir) job.status = "검증 중";
   job.messages.push({ from: "디오", text: hasDir
@@ -23,6 +23,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   catch (e) { return NextResponse.json({ error: "저장 서버에 쓰지 못했습니다: " + String((e as Error).message ?? e).slice(0, 200) }, { status: 500 }); }
   const copy = structuredClone(job);
   const feedback = job.messages.filter((m) => m.from === "작가").map((m) => m.text).join("\n");
-  after(() => (hasDir ? runOutputs(copy) : runDirections(copy, [], feedback)));
+  after(() => (hasDir ? runOutputs(copy, new URL(req.url).origin) : runDirections(copy, [], feedback)));
   return NextResponse.json(job);
 }

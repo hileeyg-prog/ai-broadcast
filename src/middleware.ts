@@ -5,6 +5,7 @@ export async function middleware(req: NextRequest) {
   if (!gateOn()) return NextResponse.next();
   const p = req.nextUrl.pathname;
   if (OPEN.some((o) => p.startsWith(o))) return NextResponse.next();
+  if (p.endsWith("/continue") && process.env.APP_SECRET && req.headers.get("x-internal") === process.env.APP_SECRET) return NextResponse.next();
   if (await validToken(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
   if (p.startsWith("/api/")) return NextResponse.json({ error: "잠겨 있습니다" }, { status: 401 });
   const u = req.nextUrl.clone(); u.pathname = "/login"; u.search = ""; return NextResponse.redirect(u);

@@ -5,7 +5,7 @@ import { useJob } from "@/lib/useJob";
 import { ComicA, ComicB } from "./ComicQA";
 import { comicPrompt } from "@/lib/comicPrompt";
 
-const TABS = ["인스타", "틱톡", "유튜브", "카톡", "만화"] as const;
+const TABS = ["인스타", "틱톡", "유튜브", "카톡", "만화", "근거"] as const;
 
 export default function Result() {
   const { job, setJob, loading } = useJob();
@@ -16,7 +16,7 @@ export default function Result() {
   const o = job.outputs;
   const A = `/api/jobs/${job.id}/asset`;
   const copy = async (t: string) => { await navigator.clipboard.writeText(t); setNote("복사했습니다"); setTimeout(() => setNote(""), 1500); };
-  const kakaoText = o.kakao.post + (o.kakao.sourceLink && !o.kakao.post.includes(o.kakao.sourceLink) ? `\n\n▶ 원 영상: ${o.kakao.sourceLink}` : "");
+  const kakaoText = (o.kakao.title && !o.kakao.post.startsWith(o.kakao.title) ? o.kakao.title + "\n\n" : "") + o.kakao.post + (o.kakao.sourceLink && !o.kakao.post.includes(o.kakao.sourceLink) ? `\n\n▶ 원 영상: ${o.kakao.sourceLink}` : "");
 
   async function uploadComic(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) return;
@@ -56,6 +56,7 @@ export default function Result() {
       <div className="tabs" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}</div>
 
       {tab === "인스타" && <>
+        {!!o.instagram.titles?.length && <Block title="후킹 제목 후보 (맨 위가 디오 추천)" text={o.instagram.titles.map((t, i) => `${i + 1}. ${t}`).join("\n")} onCopy={copy} />}
         <div className="strip">{o.instagram.cards.map((_, i) => <img key={i} loading="lazy" src={`${A}/card-${i + 1}.png`} alt={`인스타 카드 ${i + 1}`} />)}</div>
         <a className="note" href={`${A}/card-1.png`} download>카드는 길게 눌러 저장하세요</a>
         <p className="note" style={{ marginTop: 14 }}>🎞 릴스용 움직이는 영상(카드 {o.instagram.cards.length}장, 장당 4초). 처음 열 때 1~2분 걸립니다.</p>
@@ -79,6 +80,7 @@ export default function Result() {
         </div>
         <p className="note" style={{ marginTop: 14 }}>🎬 움직이는 세로 영상. 처음 열 때 1~2분 걸립니다. 음성은 그림·목소리 AI를 연결하면 들어갑니다.</p>
         <video className="vid" controls playsInline preload="none" poster={`${A}/scene-1.png`} src={`${A}/short.mp4`} />
+        {!!o.tiktok.hooks?.length && <Block title="첫 자막 훅 후보 (맨 위가 디오 추천)" text={o.tiktok.hooks.map((t, i) => `${i + 1}. ${t}`).join("\n")} onCopy={copy} />}
         <Block title="대본" text={o.tiktok.script} onCopy={copy} />
         <Block title="게시글" text={o.tiktok.post} onCopy={copy} />
       </>}
@@ -95,6 +97,18 @@ export default function Result() {
         <Block title="카톡 공유글" text={kakaoText} onCopy={copy} />
         <button className="btn gold" disabled={job.status !== "승인 완료"} onClick={shareKit}>카톡 공유 세트 보내기 (공유글 + 이미지 + MP4)</button>
         {job.status !== "승인 완료" && <p className="note">승인한 뒤에 보낼 수 있습니다.</p>}
+      </>}
+
+      {tab === "근거" && <>
+        {o.review && <div className="card"><p className="note">편집장 검수 {o.review.score}/10</p>{o.review.notes.map((n, i) => <div key={i}>-. {n}</div>)}</div>}
+        <div className="card"><p className="note">취재 근거 {o.sources?.length ?? 0}개 (숫자·인용·기관 발표·보도)</p>
+          {(o.sources ?? []).map((f, i) => (
+            <div key={i} style={{ marginTop: 10 }}>
+              <div>{i + 1}. {f.kind ? <b>[{f.kind}] </b> : null}{f.text}</div>
+              <div className="note">{f.source}{f.date ? ` · ${f.date}` : ""}{f.url && /^https?:\/\//.test(f.url) ? <> · <a href={f.url} target="_blank" rel="noreferrer">원문 ↗</a></> : null}</div>
+            </div>))}
+          {!o.sources?.length && <div className="note">이 작업은 취재 단계 이전에 만들어져 근거 목록이 없습니다.</div>}
+        </div>
       </>}
 
       {tab === "만화" && (o.comic?.steps?.length ? <>
