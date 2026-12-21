@@ -45,7 +45,7 @@ export default function TodayTrends({ onPick, busy }: { onPick: (it: TrendItem, 
       {media && media !== "news" && <div className="seg small" role="tablist">
         {(["kr", "global"] as const).map((rg) => <button key={rg} role="tab" aria-selected={region === rg} className={region === rg ? "on" : ""} onClick={() => open(topic, media, rg)}>{rg === "kr" ? "🇰🇷 국내" : "🌍 해외(한글 번역)"}</button>)}
       </div>}
-      {media && <p className="note">{topic === "btc" ? "비트코인" : "AI"} · {cur?.hint}. 누르면 먼저 보고, '이걸로 작업'을 눌러야 디오가 시작합니다.</p>}
+      {media && <p className="note">{topic === "btc" ? "비트코인" : "AI"} · {cur?.hint}. 누르면 먼저 보고, ‘이걸로 작업’을 눌러야 디오가 시작합니다.</p>}
       {state && <p className="note">{state}</p>}
       <ul className="trend-list">
         {items.map((it, i) => (
