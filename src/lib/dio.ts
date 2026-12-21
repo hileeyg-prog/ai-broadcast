@@ -77,8 +77,8 @@ export async function makeOutputs(material: string, d: Direction, extra: string)
 확인된 팩트(이것만 숫자·인용의 근거로 쓰고, 출처를 함께 밝힌다):\n${(d.facts ?? []).map((f) => `- ${f.text} (${f.source}${f.date ? ", " + f.date : ""}${f.url ? ", " + f.url : ""})`).join("\n") || "- 없음: 숫자는 [확인 필요]로 표시"}\n작가 추가 요청: ${extra || "없음"}
 채널별 결과물을 만들어라.
 형식: {"instagram":{"cards":["카드1 문구",...8장],"caption":"..."},
-"tiktok":{"scenes":["장면1 자막",...4개],"script":"40초 대본","post":"게시글"},
-"youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란","outline":["대본 개요",...]},
+"tiktok":{"scenes":["장면1 자막(훅)",...정확히 5개: 1 훅·2 문제·3 팩트·4 반전·5 작가 결론],"script":"50초 대본(장면 순서대로)","post":"게시글"},
+"youtube":{"titles":["제목1","제목2","제목3"],"description":"설명란(챕터 시간표 포함)","outline":["00:00 챕터 제목 — 이 구간에서 할 말 한 문장",...6~8개, 8~12분 본편 기준]},
 "kakao":{"post":"카톡 공유글. 문단 둘, 문장은 '-. '로 시작. 원천 영상 링크가 있으면 반드시 포함","sourceLink":"원천 링크 또는 빈칸"},
 "summary":{"kicker":"머리표 6자 이내","tone":"주의 또는 기본","title":"정리 이미지 제목 20자 이내, 줄바꿈은 \\n","lead":"두 문장 요약","stats":[{"value":"핵심 숫자","label":"설명 12자 이내"},...3개],"remember":["오늘 기억할 것",...3개],"closing":"철학적 한 줄 결론","source":"출처: ..."},
 "comic":{"series":"연재 이름(자료에 작가 연재가 있으면 그것, 없으면 Bitcoin Q&A)","no":"번호 예: 015/100 또는 제2화","title":"질문형 제목 22자 이내, 줄바꿈은 \\n",
@@ -101,7 +101,7 @@ export function checkOutputs(o: Outputs) {
   checks.push({ ok: all.includes("투자 권유 아님"), note: "'교육 목적 · 투자 권유 아님' 표기" });
   checks.push({ ok: !all.includes("[확인 필요]"), note: "확인 안 된 수치 없음" });
   checks.push({ ok: !!o.summary && o.summary.stats?.length === 3, note: "카톡 정리 이미지 내용(숫자 3개)" });
-  checks.push({ ok: o.instagram.cards.length >= 6 && o.tiktok.scenes.length >= 4, note: "카드 6장 이상, 틱톡 4장면" });
+  checks.push({ ok: o.instagram.cards.length >= 6 && o.tiktok.scenes.length >= 5 && o.youtube.outline.length >= 6, note: "카드 6장 이상, 틱톡 5장면, 유튜브 챕터 6개 이상" });
   checks.push({ ok: (o.comic?.steps?.length ?? 0) === 4 && (o.comic?.b?.concepts?.length ?? 0) === 3, note: "교육 만화 A면 4컷·B면 개념 3개" });
   return checks;
 }

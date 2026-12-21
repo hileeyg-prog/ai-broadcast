@@ -8,7 +8,7 @@ export default function P() {
     {js.map((j) => { const A = `/api/jobs/${j.id}/asset`; const n = j.outputs!.instagram.cards.length;
       return (<div className="card" key={j.id}><b>{titleOf(j)}</b> <span className="pill">{j.status}</span>
         <div style={{ display: "flex", gap: 8, overflowX: "auto", marginTop: 10 }}>
-          {[`summary.png`, ...Array.from({ length: n }, (_, i) => `card-${i + 1}.png`), ...[1, 2, 3, 4].map((i) => `scene-${i}.png`)].map((f) =>
+          {[`summary.png`, ...Array.from({ length: n }, (_, i) => `card-${i + 1}.png`), ...Array.from({ length: j.outputs!.tiktok.scenes.length }, (_, i) => `scene-${i + 1}.png`)].map((f) =>
             <a key={f} href={`${A}/${f}`} target="_blank" rel="noreferrer"><img loading="lazy" src={`${A}/${f}`} alt={f} style={{ height: 200, borderRadius: 8, border: "1px solid var(--line)" }} /></a>)}
         </div></div>); })}
   </>);

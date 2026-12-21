@@ -24,7 +24,7 @@ export default function Result() {
   // 카톡 공유 세트: 공유글 + 정리 이미지 + MP4를 휴대폰 공유 기능으로 한 번에
   async function shareKit() {
     const files: File[] = [];
-    for (const [url, name, type] of [[`/api/jobs/${job!.id}/asset/summary.png`, "정리이미지.png", "image/png"], [`/api/jobs/${job!.id}/asset/short.mp4`, "40초영상.mp4", "video/mp4"]]) {
+    for (const [url, name, type] of [[`/api/jobs/${job!.id}/asset/summary.png`, "정리이미지.png", "image/png"], [`/api/jobs/${job!.id}/asset/short.mp4`, "쇼츠영상.mp4", "video/mp4"]]) {
       setNote("이미지와 영상을 준비하는 중…");
       const r = await fetch(url).catch(() => null);
       if (r?.ok) files.push(new File([await r.blob()], name, { type }));
@@ -58,7 +58,7 @@ export default function Result() {
               <span style={{ flex: 1 }}>{i + 1}. {sc.split("\n")[0]}</span>
               <select aria-label={`장면 ${i + 1} 목소리`} value={o.tiktok.voice?.[i] ?? "육성"} style={{ minHeight: 44, font: "inherit" }}
                 onChange={async (e) => {
-                  const voice = [0, 1, 2, 3].map((k) => (k === i ? e.target.value : o.tiktok.voice?.[k] ?? "육성"));
+                  const voice = o.tiktok.scenes.map((_, k) => (k === i ? e.target.value : o.tiktok.voice?.[k] ?? "육성"));
                   const r = await fetch(`/api/jobs/${job.id}/voice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voice }) });
                   if (r.ok) setJob(await r.json());
                 }}>
