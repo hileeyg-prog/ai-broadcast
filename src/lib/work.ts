@@ -8,7 +8,11 @@ export const STALE_MS = 320_000;
 export function isWorking(job: Job) {
   return !!job.working && Date.now() - (job.workStarted ?? 0) < STALE_MS;
 }
-function errText(e: unknown) { return String((e as Error)?.message ?? e).slice(0, 160); }
+function errText(e: unknown) {
+  const m = String((e as Error)?.message ?? e);
+  if (/credit balance is too low/i.test(m)) return "Claude API 충전금이 다 떨어졌습니다. console.anthropic.com → Billing에서 충전하면 바로 다시 됩니다";
+  return m.slice(0, 160);
+}
 
 // 작업 중에 작가가 남긴 메모를 잃지 않도록, 저장 직전에 저장소의 작가 메시지를 합친다.
 async function saveJob(job: Job) {
