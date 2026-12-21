@@ -42,10 +42,14 @@ export default function Talk() {
       {job.messages.map((m, i) => <div key={i} className={"bubble " + (m.from === "디오" ? "dio" : "me")}>{m.text}</div>)}
       {job.directions && (
         <div className="card">
-          <p className="note">방향을 하나 고르세요</p>
+          <p className="note">편집장님, 어느 이야기로 갈까요?</p>
           {job.directions.map((d, i) => (
-            <button key={i} className={"opt" + (job.chosen === i ? " on" : "")} disabled={busy} onClick={() => send({ chosen: i })}>
-              <b>{i + 1}. {d.title}</b><br /><span className="note">독자: {d.reader} · {d.claim}</span>
+            <button key={i} className={"opt dir" + (job.chosen === i ? " on" : "")} disabled={busy} onClick={() => send({ chosen: i })}>
+              <span className="dnum">{i + 1}</span>
+              <b className="dtitle">{d.title}</b>
+              {d.hook && <span className="dhook">{d.hook}</span>}
+              <span className="dclaim">{d.claim}</span>
+              <span className="note">👤 {d.reader}</span>
               {!!d.facts?.length && (
                 <ul className="facts">
                   {d.facts.map((f, k) => (

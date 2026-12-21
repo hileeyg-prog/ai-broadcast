@@ -12,7 +12,7 @@ export interface InputItem {
 export type JobStatus =
   | "접수" | "제작 중" | "검증 중" | "승인 대기" | "승인 완료" | "예약 확인" | "발행 확인";
 export interface Fact { text: string; source: string; url?: string; date?: string; kind?: string; }
-export interface Direction { reader: string; claim: string; title: string; facts?: Fact[]; }
+export interface Direction { reader: string; claim: string; title: string; hook?: string; facts?: Fact[]; }
 // 시각화 카드 한 장(인스타 카드·틱톡 장면·유튜브 챕터 공용)
 export type VisualKind = "cover" | "number" | "bars" | "compare" | "flow" | "check" | "timeline" | "quote" | "end";
 export interface VisualItem { label: string; value?: string; note?: string; bad?: boolean }
